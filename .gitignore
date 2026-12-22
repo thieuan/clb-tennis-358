@@ -1,0 +1,22 @@
+# Dependencies & Build
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Editor & OS
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# Local agent/skill folders & raw source assets (kept local, optimized copies live in public/gallery)
+.agents/
+mattpocock/
+swe-agents/
+assest/
