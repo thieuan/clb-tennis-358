@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { AlertCircle, Users } from 'lucide-react';
 import { formatVnd } from '../domain/finance';
-import type { QuarterSummary } from '../domain/types';
+import type { Member, QuarterSummary } from '../domain/types';
 
 interface MembersSectionProps {
+  members: Member[];
   quarters: QuarterSummary[];
   selectedQuarter: string;
   onSelectQuarter: (quarter: string) => void;
@@ -12,6 +13,7 @@ interface MembersSectionProps {
 type RosterFilter = 'ALL' | 'IN' | 'OUT' | 'T3' | 'T5' | 'CN';
 
 export function MembersSection({
+  members,
   quarters,
   selectedQuarter,
   onSelectQuarter,
@@ -23,9 +25,16 @@ export function MembersSection({
     [quarters, selectedQuarter],
   );
 
-  const filtered = useMemo(() => {
+  const memberNameSet = useMemo(() => new Set(members.map((m) => m.name)), [members]);
+
+  const rosterEntries = useMemo(() => {
     if (!summary) return [];
-    return summary.entries.filter((e) => {
+    if (memberNameSet.size === 0) return summary.entries;
+    return summary.entries.filter((e) => memberNameSet.has(e.memberName));
+  }, [summary, memberNameSet]);
+
+  const filtered = useMemo(() => {
+    return rosterEntries.filter((e) => {
       if (filter === 'IN') return e.status === 'IN';
       if (filter === 'OUT') return e.status === 'OUT';
       if (filter === 'T3') return e.t3 > 0;
@@ -33,13 +42,15 @@ export function MembersSection({
       if (filter === 'CN') return e.cn > 0;
       return true;
     });
-  }, [summary, filter]);
+  }, [rosterEntries, filter]);
 
   if (!summary) return null;
 
-  const t3Count = summary.entries.filter((e) => e.t3 > 0).length;
-  const t5Count = summary.entries.filter((e) => e.t5 > 0).length;
-  const cnCount = summary.entries.filter((e) => e.cn > 0).length;
+  const inCount = rosterEntries.filter((e) => e.status === 'IN').length;
+  const outCount = rosterEntries.filter((e) => e.status === 'OUT').length;
+  const t3Count = rosterEntries.filter((e) => e.t3 > 0).length;
+  const t5Count = rosterEntries.filter((e) => e.t5 > 0).length;
+  const cnCount = rosterEntries.filter((e) => e.cn > 0).length;
 
   return (
     <div className="space-y-6">
@@ -72,9 +83,9 @@ export function MembersSection({
       <div className="flex flex-wrap items-center gap-2">
         {(
           [
-            ['ALL', `Tất cả (${summary.entries.length})`],
-            ['IN', `Đang IN (${summary.activeMembersCount})`],
-            ['OUT', `Đang OUT (${summary.outMembersCount})`],
+            ['ALL', `Tất cả (${rosterEntries.length})`],
+            ['IN', `Đang IN (${inCount})`],
+            ['OUT', `Đang OUT (${outCount})`],
             ['T3', `Thứ 3 (${t3Count})`],
             ['T5', `Thứ 5 (${t5Count})`],
             ['CN', `Chủ Nhật (${cnCount})`],
@@ -97,9 +108,9 @@ export function MembersSection({
 
       {/* Member Cards Grid */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((entry) => (
+        {filtered.map((entry, idx) => (
           <div
-            key={`${entry.quarter}-${entry.memberName}`}
+            key={`${entry.quarter}-${entry.memberName}-${idx}`}
             className={`rounded-2xl border bg-white p-4 shadow-sm transition ${
               entry.status === 'IN' ? 'border-slate-200' : 'border-slate-200/80 opacity-75'
             }`}

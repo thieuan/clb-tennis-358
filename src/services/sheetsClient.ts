@@ -25,7 +25,9 @@ export function getEnvConfig() {
   return {
     sheetId,
     appsScriptUrl,
-    sheetUrl: sheetId ? `https://docs.google.com/spreadsheets/d/${sheetId}/edit` : null,
+    sheetUrl: sheetId
+      ? `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/edit`
+      : null,
   };
 }
 
@@ -291,17 +293,25 @@ export async function loadClubData(): Promise<{
     try {
       const cachedRaw = localStorage.getItem(CACHE_KEY);
       if (cachedRaw) {
-        const cached = JSON.parse(cachedRaw) as { dataset: ClubDataset; syncedAt: string };
-        return {
-          dataset: cached.dataset,
-          source: {
-            mode: 'cached',
-            lastSyncedAt: cached.syncedAt,
-            errorMessage: message,
-            sheetUrl,
-            attendanceLive: Boolean(appsScriptUrl),
-          },
-        };
+        const cached = JSON.parse(cachedRaw) as { dataset?: ClubDataset; syncedAt?: string };
+        if (
+          cached?.dataset &&
+          Array.isArray(cached.dataset.members) &&
+          Array.isArray(cached.dataset.fundEntries) &&
+          Array.isArray(cached.dataset.expenses) &&
+          Array.isArray(cached.dataset.attendance)
+        ) {
+          return {
+            dataset: cached.dataset,
+            source: {
+              mode: 'cached',
+              lastSyncedAt: typeof cached.syncedAt === 'string' ? cached.syncedAt : null,
+              errorMessage: message,
+              sheetUrl,
+              attendanceLive: Boolean(appsScriptUrl),
+            },
+          };
+        }
       }
     } catch {
       // ignore corrupted cache
@@ -326,7 +336,8 @@ export async function loadClubData(): Promise<{
 export async function submitAttendance(
   record: Omit<AttendanceRecord, 'updatedAt'>,
   currentList: AttendanceRecord[],
-): Promise<{ updated: AttendanceRecord[]; syncedToCloud: boolean }> {
+  appsScriptUrlOverride?: string,
+): Promise<{ record: AttendanceRecord; updated: AttendanceRecord[]; syncedToCloud: boolean }> {
   if (!VALID_SLOTS.has(record.sessionSlot)) {
     throw new Error('Buổi chơi không hợp lệ.');
   }
@@ -344,11 +355,12 @@ export async function submitAttendance(
     updatedAt: new Date().toISOString(),
   };
 
-  const { appsScriptUrl } = getEnvConfig();
+  const appsScriptUrl =
+    appsScriptUrlOverride !== undefined ? appsScriptUrlOverride : getEnvConfig().appsScriptUrl;
   if (!appsScriptUrl) {
     const nextList = upsertAttendanceList(currentList, fullRecord);
     saveLocalAttendance(nextList);
-    return { updated: nextList, syncedToCloud: false };
+    return { record: fullRecord, updated: nextList, syncedToCloud: false };
   }
 
   // Google Apps Script Web App accepts text/plain JSON to avoid CORS preflight failures
@@ -367,7 +379,18 @@ export async function submitAttendance(
     throw new Error(`Ghi điểm danh thất bại (HTTP ${res.status})`);
   }
 
+  let payload: { ok?: boolean; error?: string } | null = null;
+  try {
+    payload = (await res.json()) as { ok?: boolean; error?: string };
+  } catch {
+    throw new Error('Phản hồi từ Google Apps Script không hợp lệ.');
+  }
+
+  if (!payload || payload.ok !== true) {
+    throw new Error(payload?.error || 'Google Apps Script từ chối lưu điểm danh.');
+  }
+
   const nextList = upsertAttendanceList(currentList, fullRecord);
   saveLocalAttendance(nextList);
-  return { updated: nextList, syncedToCloud: true };
+  return { record: fullRecord, updated: nextList, syncedToCloud: true };
 }

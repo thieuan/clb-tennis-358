@@ -17,7 +17,7 @@ import { GALLERY_PHOTOS, SEED_DATASET } from './data/seedData';
 import { summarizeQuarters } from './domain/finance';
 import { CLUB_INFO, getUpcomingSessions } from './domain/schedule';
 import type { AttendanceStatus, ClubDataset, DataSourceState, SessionSlot } from './domain/types';
-import { loadClubData, submitAttendance } from './services/sheetsClient';
+import { loadClubData, submitAttendance, upsertAttendanceList } from './services/sheetsClient';
 
 type TabKey = 'overview' | 'fund' | 'members' | 'attendance' | 'gallery';
 
@@ -78,13 +78,16 @@ export default function App() {
       memberName: string,
       status: AttendanceStatus,
     ) => {
-      const { updated } = await submitAttendance(
+      const { record } = await submitAttendance(
         { sessionDate, sessionSlot, memberName, status },
-        dataset.attendance,
+        [],
       );
-      setDataset((prev) => ({ ...prev, attendance: updated }));
+      setDataset((prev) => ({
+        ...prev,
+        attendance: upsertAttendanceList(prev.attendance, record),
+      }));
     },
-    [dataset.attendance],
+    [],
   );
 
   const latestQuarter = quarters[quarters.length - 1] ?? null;
@@ -189,6 +192,7 @@ export default function App() {
 
         {activeTab === 'members' && (
           <MembersSection
+            members={dataset.members}
             quarters={quarters}
             selectedQuarter={selectedQuarter}
             onSelectQuarter={setSelectedQuarter}

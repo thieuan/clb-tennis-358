@@ -198,10 +198,13 @@ export function FundSection({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredEntries.map((entry) => {
+                {filteredEntries.map((entry, idx) => {
                   const hasDebt = entry.debtVnd > 0 || entry.note.toLowerCase().includes('nợ');
                   return (
-                    <tr key={`${entry.quarter}-${entry.memberName}`} className="hover:bg-slate-50/70">
+                    <tr
+                      key={`${entry.quarter}-${entry.memberName}-${idx}`}
+                      className="hover:bg-slate-50/70"
+                    >
                       <td className="px-4 py-3">
                         <div className="font-semibold text-slate-900">{entry.memberName}</div>
                         {entry.note && (

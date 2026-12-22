@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   parseAttendanceRows,
   parseCsv,
   parseFundRows,
+  submitAttendance,
   upsertAttendanceList,
 } from './sheetsClient';
 
@@ -69,5 +70,24 @@ describe('sheetsClient CSV parsing and attendance upsert', () => {
     });
     expect(updated).toHaveLength(1);
     expect(updated[0].status).toBe('OUT');
+  });
+
+  it('throws when Apps Script returns HTTP 200 with ok: false', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ ok: false, error: 'Member not found in club roster.' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    await expect(
+      submitAttendance(
+        { sessionDate: '2026-12-22', sessionSlot: 'T3', memberName: 'Unknown', status: 'IN' },
+        [],
+        'https://script.google.com/macros/s/fake/exec',
+      ),
+    ).rejects.toThrow('Member not found in club roster.');
+
+    fetchSpy.mockRestore();
   });
 });
