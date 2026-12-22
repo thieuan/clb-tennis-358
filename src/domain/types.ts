@@ -76,6 +76,15 @@ export interface GalleryPhoto {
   caption: string;
 }
 
+export interface QuarterInvoice {
+  id: string;
+  quarter: string;
+  title: string;
+  amountVnd: number;
+  src: string;
+  note: string;
+}
+
 export interface ClubDataset {
   members: Member[];
   fundEntries: QuarterFundEntry[];

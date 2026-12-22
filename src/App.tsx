@@ -3,30 +3,27 @@ import {
   CalendarCheck,
   Database,
   Home,
-  Images,
   RefreshCw,
   Users,
   Wallet,
 } from 'lucide-react';
 import { AttendanceSection } from './components/AttendanceSection';
 import { FundSection } from './components/FundSection';
-import { GallerySection } from './components/GallerySection';
 import { MembersSection } from './components/MembersSection';
 import { OverviewSection } from './components/OverviewSection';
-import { GALLERY_PHOTOS, SEED_DATASET } from './data/seedData';
+import { CLUB_PHOTOS, QUARTER_INVOICES, SEED_DATASET } from './data/seedData';
 import { summarizeQuarters } from './domain/finance';
 import { CLUB_INFO, getUpcomingSessions } from './domain/schedule';
 import type { AttendanceStatus, ClubDataset, DataSourceState, SessionSlot } from './domain/types';
 import { loadClubData, submitAttendance, upsertAttendanceList } from './services/sheetsClient';
 
-type TabKey = 'overview' | 'fund' | 'members' | 'attendance' | 'gallery';
+type TabKey = 'overview' | 'fund' | 'members' | 'attendance';
 
 const NAV_ITEMS: Array<{ key: TabKey; label: string; icon: typeof Home }> = [
   { key: 'overview', label: 'Trang chủ', icon: Home },
   { key: 'fund', label: 'Quỹ CLB', icon: Wallet },
   { key: 'members', label: 'Thành viên', icon: Users },
   { key: 'attendance', label: 'Điểm danh', icon: CalendarCheck },
-  { key: 'gallery', label: 'Thư viện', icon: Images },
 ];
 
 export default function App() {
@@ -177,6 +174,7 @@ export default function App() {
             latestQuarter={latestQuarter}
             upcomingSessions={upcomingSessions}
             attendance={dataset.attendance}
+            photos={CLUB_PHOTOS}
             source={source}
             onNavigate={(tab) => setActiveTab(tab)}
           />
@@ -185,6 +183,7 @@ export default function App() {
         {activeTab === 'fund' && (
           <FundSection
             quarters={quarters}
+            invoices={QUARTER_INVOICES}
             selectedQuarter={selectedQuarter}
             onSelectQuarter={setSelectedQuarter}
           />
@@ -208,8 +207,6 @@ export default function App() {
             onSubmitAttendance={handleSubmitAttendance}
           />
         )}
-
-        {activeTab === 'gallery' && <GallerySection photos={GALLERY_PHOTOS} />}
       </main>
 
       {/* Mobile Bottom Navigation (Zalo / Phone Friendly) */}
@@ -217,7 +214,7 @@ export default function App() {
         aria-label="Điều hướng di động"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden"
       >
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-4">
           {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
             const active = activeTab === key;
             return (

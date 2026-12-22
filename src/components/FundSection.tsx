@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, ArrowRightLeft, Receipt, Search, Wallet } from 'lucide-react';
+import { AlertCircle, ArrowRightLeft, FileText, Receipt, Search, Wallet, ZoomIn } from 'lucide-react';
 import { formatVnd } from '../domain/finance';
-import type { QuarterSummary } from '../domain/types';
+import type { QuarterInvoice, QuarterSummary } from '../domain/types';
+import { ImageLightbox } from './ImageLightbox';
 
 interface FundSectionProps {
   quarters: QuarterSummary[];
+  invoices: QuarterInvoice[];
   selectedQuarter: string;
   onSelectQuarter: (quarter: string) => void;
 }
@@ -13,15 +15,22 @@ type FundFilter = 'ALL' | 'PAID' | 'DEBT' | 'OUT';
 
 export function FundSection({
   quarters,
+  invoices,
   selectedQuarter,
   onSelectQuarter,
 }: FundSectionProps) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FundFilter>('ALL');
+  const [invoiceLightboxIdx, setInvoiceLightboxIdx] = useState<number | null>(null);
 
   const summary = useMemo(
     () => quarters.find((q) => q.quarter === selectedQuarter) ?? quarters[quarters.length - 1],
     [quarters, selectedQuarter],
+  );
+
+  const quarterInvoices = useMemo(
+    () => (summary ? invoices.filter((inv) => inv.quarter === summary.quarter) : []),
+    [invoices, summary],
   );
 
   const filteredEntries = useMemo(() => {
@@ -291,6 +300,76 @@ export function FundSection({
           </div>
         </div>
       </div>
+
+      {/* Quarterly Invoices / Receipts Section */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <FileText className="h-5 w-5 text-blue-700" />
+            <div>
+              <h3 className="font-bold text-slate-900">
+                Hóa đơn &amp; Chứng từ ({summary.quarter})
+              </h3>
+              <p className="text-xs text-slate-500">
+                Bấm vào ảnh hóa đơn để xem rõ chi tiết từng buổi sân và khoản giảm trừ.
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600">
+            {quarterInvoices.length} hóa đơn
+          </span>
+        </div>
+
+        {quarterInvoices.length > 0 ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {quarterInvoices.map((inv, idx) => (
+              <button
+                key={inv.id}
+                type="button"
+                onClick={() => setInvoiceLightboxIdx(idx)}
+                className="group overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left transition hover:border-blue-300 hover:shadow-md"
+              >
+                <div className="relative aspect-[16/11] w-full overflow-hidden bg-white">
+                  <img
+                    src={inv.src}
+                    alt={inv.title}
+                    loading="lazy"
+                    className="h-full w-full object-contain p-2 transition duration-300 group-hover:scale-[1.02]"
+                  />
+                  <span className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-white">
+                    <ZoomIn className="h-3.5 w-3.5" />
+                    Phóng to
+                  </span>
+                </div>
+                <div className="border-t border-slate-200 bg-white p-3.5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div className="font-bold text-slate-900">{inv.title}</div>
+                    <div className="shrink-0 text-sm font-extrabold text-blue-700">
+                      {formatVnd(inv.amountVnd)}
+                    </div>
+                  </div>
+                  {inv.note && <p className="mt-1 text-xs text-slate-500">{inv.note}</p>}
+                </div>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center text-xs text-slate-500">
+            Chưa có ảnh hóa đơn đính kèm cho {summary.quarter}.
+          </div>
+        )}
+      </section>
+
+      <ImageLightbox
+        images={quarterInvoices.map((inv) => ({
+          src: inv.src,
+          title: `${inv.title} (${formatVnd(inv.amountVnd)})`,
+          caption: inv.note,
+        }))}
+        activeIndex={invoiceLightboxIdx}
+        onClose={() => setInvoiceLightboxIdx(null)}
+        onChangeIndex={setInvoiceLightboxIdx}
+      />
     </div>
   );
 }

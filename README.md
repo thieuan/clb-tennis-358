@@ -1,11 +1,11 @@
 # CLB Tennis 358 — Sân HVCT Hà Đông
 
 Website quản lý **CLB Tennis 358** (Sân Học viện Chính trị Hà Đông):
-- **Lịch đánh cố định**: Thứ 3 (`20:00–22:00`, hệ số `1`), Thứ 5 (`20:00–22:00`, hệ số `1`), Chủ Nhật (`19:00–22:00`, hệ số `1.5`).
-- **Sổ quỹ theo quý**: Tự động kết chuyển số dư tồn từ quý trước, công khai thu từng thành viên và chi tiết khoản chi (Sân, Nước T0/T1/T2, Bóng, Chi khác).
+- **Lịch đánh cố định**: Thứ 3 (`Sân 4`, `20:00–22:00`, hệ số `1`), Thứ 5 (`Sân 3`, `20:00–22:00`, hệ số `1`), Chủ Nhật (`Sân 3`, `19:00–22:00`, hệ số `1.5`).
+- **Trang chủ dạng Landing Page**: Ảnh hoạt động CLB Tennis 358 nổi bật ngay đầu trang kèm Lightbox phóng to.
+- **Sổ quỹ & Hóa đơn theo quý**: Tự động kết chuyển số dư tồn từ quý trước, công khai thu từng thành viên, chi tiết khoản chi (Sân, Nước T0/T1/T2, Bóng, Chi khác) và lưu ảnh **Hóa đơn & Chứng từ** ngay theo từng quý.
 - **Thành viên & In/Out theo quý**: Quản lý trực tiếp trên **Google Sheets** (không cần trang Admin phức tạp).
 - **Điểm danh nhanh T3 / T5 / CN**: Thành viên tự bấm **Đi đánh / Bận** trên điện thoại (đồng bộ về tab `Attendance` qua **Google Apps Script**).
-- **Thư viện ảnh CLB**: 6 ảnh tối ưu tải nhanh trên di động / Zalo.
 
 ---
 

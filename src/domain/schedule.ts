@@ -5,6 +5,7 @@ export interface ClubSessionDef {
   dayOfWeek: number; // 0 = Sun, 2 = Tue, 4 = Thu
   label: string;
   shortLabel: string;
+  court: string;
   timeRange: string;
   weight: number;
 }
@@ -15,6 +16,7 @@ export const CLUB_SCHEDULE: ClubSessionDef[] = [
     dayOfWeek: 2,
     label: 'Thứ 3',
     shortLabel: 'T3',
+    court: 'Sân 4',
     timeRange: '20:00 – 22:00',
     weight: 1,
   },
@@ -23,6 +25,7 @@ export const CLUB_SCHEDULE: ClubSessionDef[] = [
     dayOfWeek: 4,
     label: 'Thứ 5',
     shortLabel: 'T5',
+    court: 'Sân 3',
     timeRange: '20:00 – 22:00',
     weight: 1,
   },
@@ -31,6 +34,7 @@ export const CLUB_SCHEDULE: ClubSessionDef[] = [
     dayOfWeek: 0,
     label: 'Chủ Nhật',
     shortLabel: 'CN',
+    court: 'Sân 3',
     timeRange: '19:00 – 22:00',
     weight: 1.5,
   },

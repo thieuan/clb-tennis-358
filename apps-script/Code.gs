@@ -40,7 +40,7 @@ function getAttendanceSheet() {
 function getAllowedMemberSet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(MEMBERS_SHEET_NAME);
-  const allowed = {};
+  const allowed = Object.create(null);
   if (!sheet) return allowed;
   const rows = sheet.getDataRange().getDisplayValues();
   // Column B (index 1) is member name

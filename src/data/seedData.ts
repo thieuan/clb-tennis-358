@@ -1,5 +1,12 @@
 import { calcSessionWeight } from '../domain/finance';
-import type { ClubDataset, ExpenseItem, GalleryPhoto, Member, QuarterFundEntry } from '../domain/types';
+import type {
+  ClubDataset,
+  ExpenseItem,
+  GalleryPhoto,
+  Member,
+  QuarterFundEntry,
+  QuarterInvoice,
+} from '../domain/types';
 
 export const SEED_MEMBERS: Member[] = [
   { id: 'M01', name: 'An', active: true, defaultT3: 1, defaultT5: 1, defaultCn: 1, note: '' },
@@ -210,41 +217,48 @@ export const SEED_DATASET: ClubDataset = {
   attendance: [],
 };
 
-export const GALLERY_PHOTOS: GalleryPhoto[] = [
+export const CLUB_PHOTOS: GalleryPhoto[] = [
+  {
+    id: 'club-04',
+    src: '/gallery/club-04.jpg',
+    title: 'Đội hình CLB Tennis 358 tại sân HVCT Hà Đông',
+    caption: 'Không khí tràn đầy năng lượng trước giờ bóng lăn',
+  },
   {
     id: 'club-01',
     src: '/gallery/club-01.jpg',
-    title: 'Giao lưu tối tại sân HVCT Hà Đông',
-    caption: 'Buổi tập buổi tối đầy năng lượng của anh em CLB Tennis 358',
+    title: 'Giao lưu sau giờ bóng',
+    caption: 'Gắn kết anh em CLB sau những set đấu căng thẳng',
   },
   {
     id: 'club-02',
     src: '/gallery/club-02.jpg',
-    title: 'Trận đấu đôi kịch tính',
-    caption: 'Không khí sôi nổi buổi đánh tối tại cụm sân HVCT',
+    title: 'Liên hoan cuối tuần cùng anh em 358',
+    caption: 'Vui hết mình trong và ngoài sân đấu',
   },
   {
     id: 'club-03',
     src: '/gallery/club-03.jpg',
-    title: 'Khoảnh khắc sau giờ bóng',
-    caption: 'Gắn kết anh em CLB sau những set đấu căng thẳng',
+    title: 'Họp mặt giao lưu CLB Tennis 358',
+    caption: 'Tinh thần thể thao & tình anh em bền chặt',
   },
+];
+
+export const QUARTER_INVOICES: QuarterInvoice[] = [
   {
-    id: 'club-04',
-    src: '/gallery/club-04.jpg',
-    title: 'Khởi động chiều Chủ Nhật',
-    caption: 'Khung giờ vàng Chủ Nhật 19:00 – 22:00 tại sân HVCT Hà Đông',
-  },
-  {
-    id: 'club-05',
-    src: '/gallery/club-05.jpg',
-    title: 'Chứng từ & hoạt động CLB #1',
-    caption: 'Hình ảnh lưu trữ từ sổ quỹ CLB Tennis 358',
-  },
-  {
-    id: 'club-06',
+    id: 'inv-2026-q3-court',
+    quarter: '2026 Q3',
+    title: 'Hóa đơn tiền sân HVCT — Quý 3/2026',
+    amountVnd: 27_800_000,
     src: '/gallery/club-06.jpg',
-    title: 'Chứng từ & hoạt động CLB #2',
-    caption: 'Hình ảnh lưu trữ từ sổ quỹ CLB Tennis 358',
+    note: 'Tháng 7, 8, 9/2026 • Đã trừ lễ 01/09 (700k) & giảm trừ quý trước (2.700k)',
+  },
+  {
+    id: 'inv-2026-q4-court',
+    quarter: '2026 Q4',
+    title: 'Hóa đơn tiền sân HVCT — Quý 4/2026',
+    amountVnd: 30_900_000,
+    src: '/gallery/club-05.jpg',
+    note: 'Tháng 10, 11, 12/2026 • Đã trừ hỗ trợ buổi mưa quý trước (1.000k)',
   },
 ];
