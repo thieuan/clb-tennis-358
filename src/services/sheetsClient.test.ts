@@ -90,4 +90,22 @@ describe('sheetsClient CSV parsing and attendance upsert', () => {
 
     fetchSpy.mockRestore();
   });
+
+  it('preserves multiple attendance records in localStorage across sequential calls', async () => {
+    localStorage.clear();
+    await submitAttendance(
+      { sessionDate: '2026-12-22', sessionSlot: 'T3', memberName: 'An', status: 'IN' },
+      [],
+      '',
+    );
+    const second = await submitAttendance(
+      { sessionDate: '2026-12-24', sessionSlot: 'T5', memberName: 'An', status: 'OUT' },
+      [],
+      '',
+    );
+
+    expect(second.updated).toHaveLength(2);
+    const stored = JSON.parse(localStorage.getItem('clb358_local_attendance_v1') || '[]');
+    expect(stored).toHaveLength(2);
+  });
 });

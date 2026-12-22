@@ -358,7 +358,8 @@ export async function submitAttendance(
   const appsScriptUrl =
     appsScriptUrlOverride !== undefined ? appsScriptUrlOverride : getEnvConfig().appsScriptUrl;
   if (!appsScriptUrl) {
-    const nextList = upsertAttendanceList(currentList, fullRecord);
+    const baseList = currentList.length > 0 ? currentList : loadLocalAttendance();
+    const nextList = upsertAttendanceList(baseList, fullRecord);
     saveLocalAttendance(nextList);
     return { record: fullRecord, updated: nextList, syncedToCloud: false };
   }
@@ -390,7 +391,8 @@ export async function submitAttendance(
     throw new Error(payload?.error || 'Google Apps Script từ chối lưu điểm danh.');
   }
 
-  const nextList = upsertAttendanceList(currentList, fullRecord);
+  const baseList = currentList.length > 0 ? currentList : loadLocalAttendance();
+  const nextList = upsertAttendanceList(baseList, fullRecord);
   saveLocalAttendance(nextList);
   return { record: fullRecord, updated: nextList, syncedToCloud: true };
 }

@@ -122,7 +122,7 @@ function doPost(e) {
     }
 
     const allowedMembers = getAllowedMemberSet();
-    if (Object.keys(allowedMembers).length > 0 && !allowedMembers[memberName]) {
+    if (!allowedMembers[memberName]) {
       return jsonResponse({ ok: false, error: 'Member not found in club roster.' });
     }
 
