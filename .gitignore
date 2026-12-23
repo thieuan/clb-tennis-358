@@ -18,6 +18,7 @@ Thumbs.db
 
 # Local agent/skill folders & raw source assets (kept local, optimized copies live in public/gallery)
 .agents/
+.taste-skill/
 mattpocock/
 swe-agents/
 assest/

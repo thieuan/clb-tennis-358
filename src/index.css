@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+:root {
+  --court-dark: #0f1e0f;
+  --court-ink-light: #ecf5f6;
+  --court-blue: #5988f3;
+  --court-blue-deep: #2b5bd7;
+  --court-chalk: #f4fbfc;
+  --court-ink: #172122;
+  --court-muted: #474f50;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -7,9 +17,19 @@
 
   body {
     font-family: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    background-color: #f8f7f4;
-    color: #111827;
+    background-color: var(--court-chalk);
+    color: var(--court-ink);
   }
+}
+
+.font-display {
+  font-family: "Anton", "Be Vietnam Pro", system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {

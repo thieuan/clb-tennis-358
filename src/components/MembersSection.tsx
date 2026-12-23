@@ -57,10 +57,10 @@ export function MembersSection({ members, currentQuarter }: MembersSectionProps)
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl font-extrabold text-[#0d223b]">
+          <h2 className="font-display text-3xl uppercase text-[#0f1e0f] sm:text-4xl">
             Thành Viên CLB {currentQuarter ? `(${currentQuarter.quarter})` : ''}
           </h2>
-          <p className="text-sm text-slate-600">
+          <p className="mt-1 text-sm text-[#474f50]">
             Hiển thị {activeMembers.length} thành viên đang hoạt động (active) trong quý hiện tại
             theo lịch đăng ký T3, T5, CN (×1,5).
           </p>
@@ -84,8 +84,8 @@ export function MembersSection({ members, currentQuarter }: MembersSectionProps)
             onClick={() => setFilter(key)}
             className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
               filter === key
-                ? 'bg-[#0d223b] text-white shadow-xs'
-                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+                ? 'bg-[#0f1e0f] text-[#ecf5f6]'
+                : 'border border-[#172122]/15 bg-white text-[#474f50] hover:bg-slate-100'
             }`}
           >
             {label}
@@ -102,7 +102,7 @@ export function MembersSection({ members, currentQuarter }: MembersSectionProps)
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0d223b] text-sm font-extrabold text-white">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0f1e0f] text-sm font-extrabold text-[#ecf5f6]">
                   {member.name.slice(0, 2).toUpperCase()}
                 </div>
                 <div>

@@ -74,10 +74,12 @@ export function AttendanceSection({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-900">Điểm Danh Buổi Chơi Tuần Này</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="font-display text-3xl uppercase text-[#0f1e0f] sm:text-4xl">
+            Điểm Danh Buổi Chơi Tuần Này
+          </h2>
+          <p className="mt-1 text-sm text-[#474f50]">
             Báo quân số nhanh cho buổi T3, T5, CN để anh em chủ động chia cặp (không ảnh hưởng quỹ quý).
           </p>
         </div>
@@ -164,7 +166,7 @@ export function AttendanceSection({
               <div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-lg bg-[#0b1f3a] px-2.5 py-1 text-xs font-extrabold text-lime-300">
+                    <span className="rounded-lg bg-[#0f1e0f] px-2.5 py-1 text-xs font-extrabold text-[#5988f3]">
                       {session.slot}
                     </span>
                     <div>

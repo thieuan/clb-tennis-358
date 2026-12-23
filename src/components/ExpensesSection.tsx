@@ -51,10 +51,12 @@ export function ExpensesSection({
   return (
     <div className="space-y-6">
       {/* Header & Quarter Picker */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl font-extrabold text-[#0d223b]">Chi Phí Hoạt Động CLB</h2>
-          <p className="text-sm text-slate-600">
+          <h2 className="font-display text-3xl uppercase text-[#0f1e0f] sm:text-4xl">
+            Chi Phí Hoạt Động CLB
+          </h2>
+          <p className="mt-1 text-sm text-[#474f50]">
             Theo dõi chi tiết tiền sân HVCT, nước uống từng tháng, bóng và hóa đơn chủ sân theo quý.
           </p>
         </div>
@@ -65,11 +67,12 @@ export function ExpensesSection({
               <button
                 key={q.quarter}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onSelectQuarter(q.quarter)}
                 className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
                   active
-                    ? 'bg-[#0d223b] text-white shadow-xs'
-                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                    ? 'bg-[#0f1e0f] text-[#ecf5f6]'
+                    : 'border border-[#172122]/15 bg-white text-[#172122] hover:bg-slate-100'
                 }`}
               >
                 {q.quarter}
@@ -147,7 +150,7 @@ export function ExpensesSection({
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full bg-[#1a4b84] transition-all"
+                      className="h-full rounded-full bg-[#2b5bd7] transition-all"
                       style={{ width: `${Math.max(item.amountVnd > 0 ? 4 : 0, pct)}%` }}
                     />
                   </div>
