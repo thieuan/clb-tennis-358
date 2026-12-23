@@ -102,6 +102,16 @@ Q4_SCHEDULE = {
 }
 
 EXPENSES_DATA = [
+    ("2026 Q4", "Chi Tiền Sân HVCT", 30900000, "Hóa đơn sân Quý 4/2026"),
+    ("2026 Q4", "Chi Tiền Nước T0", 1845000, "Tháng đầu quý"),
+    ("2026 Q4", "Chi Tiền Nước T1", 1741000, "Tháng giữa quý"),
+    ("2026 Q4", "Chi Tiền Nước T2", 0, "Chưa phát sinh / chờ chốt"),
+    ("2026 Q4", "Bóng", 3450000, ""),
+    ("2026 Q3", "Chi Tiền Sân HVCT", 27800000, "Hóa đơn sân Quý 3/2026"),
+    ("2026 Q3", "Chi Tiền Nước T0", 1943000, "Tháng đầu quý"),
+    ("2026 Q3", "Chi Tiền Nước T1", 1785000, "Tháng giữa quý"),
+    ("2026 Q3", "Chi Tiền Nước T2", 2101000, "Tháng cuối quý"),
+    ("2026 Q3", "Bóng", 3450000, ""),
     ("2026 Q2", "Tồn từ quý trước", -3993000, "Số dư chuyển từ 2026 Q1"),
     ("2026 Q2", "Chi Tiền Sân HVCT", 20950000, ""),
     ("2026 Q2", "Chi Tiền Nước T0", 1418000, "Tháng đầu quý"),
@@ -109,16 +119,6 @@ EXPENSES_DATA = [
     ("2026 Q2", "Chi Tiền Nước T2", 1629000, "Tháng cuối quý"),
     ("2026 Q2", "Bóng", 3500000, ""),
     ("2026 Q2", "Chi khác", 0, ""),
-    ("2026 Q3", "Chi Tiền Sân HVCT", 27800000, "Hóa đơn sân Quý 3/2026"),
-    ("2026 Q3", "Chi Tiền Nước T0", 1943000, "Tháng đầu quý"),
-    ("2026 Q3", "Chi Tiền Nước T1", 1785000, "Tháng giữa quý"),
-    ("2026 Q3", "Chi Tiền Nước T2", 2101000, "Tháng cuối quý"),
-    ("2026 Q3", "Bóng", 3450000, ""),
-    ("2026 Q4", "Chi Tiền Sân HVCT", 30900000, "Hóa đơn sân Quý 4/2026"),
-    ("2026 Q4", "Chi Tiền Nước T0", 1845000, "Tháng đầu quý"),
-    ("2026 Q4", "Chi Tiền Nước T1", 1741000, "Tháng giữa quý"),
-    ("2026 Q4", "Chi Tiền Nước T2", 0, "Chưa phát sinh / chờ chốt"),
-    ("2026 Q4", "Bóng", 3450000, ""),
 ]
 
 
@@ -261,21 +261,23 @@ def build_dashboard(ws):
         c.alignment = Alignment(horizontal="center", vertical="center")
         c.border = CELL_BORDER
 
-    quarters_list = ["2026 Q2", "2026 Q3", "2026 Q4", "2027 Q1"]
+    # Newest quarter on top (2027 Q1 -> 2026 Q4 -> 2026 Q3 -> 2026 Q2)
+    quarters_list = ["2027 Q1", "2026 Q4", "2026 Q3", "2026 Q2"]
+    last_q_idx = len(quarters_list) - 1
     for i, q_label in enumerate(quarters_list):
         r = 12 + i
         ws.row_dimensions[r].height = 21
         ws.cell(row=r, column=2, value=q_label).alignment = Alignment(horizontal="center", vertical="center")
         ws.cell(row=r, column=2).font = Font(name=FONT_FAMILY, size=10, bold=True, color=NAVY)
 
-        if i == 0:
+        if i == last_q_idx:
             ws.cell(
                 row=r,
                 column=3,
                 value=f'=SUMIFS(Expenses!C:C,Expenses!A:A,B{r},Expenses!B:B,"Tồn từ quý trước")',
             )
         else:
-            ws.cell(row=r, column=3, value=f"=F{r - 1}")
+            ws.cell(row=r, column=3, value=f"=F{r + 1}")
 
         ws.cell(row=r, column=4, value=f"=SUMIFS(Quarterly_Fund!I:I,Quarterly_Fund!A:A,B{r})")
         ws.cell(
@@ -392,7 +394,7 @@ def build_dashboard(ws):
         (22, "Tiền sân chủ sân báo", 30900000, VND_FMT, "Nhập số tiền từ hóa đơn chủ sân"),
         (23, "Dự kiến tiền nước (3 tháng)", 5500000, VND_FMT, "~1.8tr / tháng × 3 tháng"),
         (24, "Dự kiến bóng & chi khác", 3500000, VND_FMT, "Bóng + chi phát sinh"),
-        (25, "Bù âm / Trừ dư quý trước", "=-F14", VND_FMT, "Tự lấy từ Tồn 2026 Q4 (gõ 0 nếu không bù)"),
+        (25, "Bù âm / Trừ dư quý trước", "=-F13", VND_FMT, "Tự lấy từ Tồn 2026 Q4 (gõ 0 nếu không bù)"),
     ]
     for r, label, val, num_fmt, hint in planner_inputs:
         ws.row_dimensions[r].height = 22
@@ -419,7 +421,10 @@ def build_dashboard(ws):
         h_cell.font = Font(name=FONT_FAMILY, size=8, italic=True, color="64748B")
         h_cell.alignment = Alignment(vertical="center")
 
-    last_member_row = 28 + len(MEMBERS_DATA)
+    active_members = [
+        (orig_idx + 2, m) for orig_idx, m in enumerate(MEMBERS_DATA) if m[2] == "TRUE"
+    ]
+    last_member_row = 28 + len(active_members)
     planner_outputs = [
         (21, "TỔNG QUỸ CẦN THU", "=SUM(D22:D25)", VND_FMT, LIME_BG, LIME_DARK),
         (22, "TỔNG HỆ SỐ BUỔI (IN)", f"=SUM(H29:H{last_member_row})", WEIGHT_FMT, SOFT_BLUE, NAVY),
@@ -451,7 +456,7 @@ def build_dashboard(ws):
 
     # --- NEXT-QUARTER PER-MEMBER SPLIT TABLE (Rows 27-48) ---
     ws.merge_cells("B27:K27")
-    ws["B27"] = "BẢNG CHIA QUỸ DỰ KIẾN TỪNG THÀNH VIÊN — Đổi IN/OUT hoặc tích buổi (T3/T5/CN) ở cột màu vàng để tự chia lại"
+    ws["B27"] = f"BẢNG CHIA QUỸ DỰ KIẾN ({len(active_members)} THÀNH VIÊN ACTIVE) — Đổi IN/OUT hoặc tích buổi (T3/T5/CN) ở cột màu vàng"
     ws["B27"].font = Font(name=FONT_FAMILY, size=9, bold=True, color=NAVY)
     ws["B27"].fill = PatternFill("solid", fgColor=LIME_BG)
     ws["B27"].alignment = Alignment(vertical="center", indent=1)
@@ -480,13 +485,13 @@ def build_dashboard(ws):
     dv_inout = DataValidation(type="list", formula1='"IN,OUT"', allow_blank=False)
     ws.add_data_validation(dv_inout)
 
-    for idx, (_, name, active, t3, t5, cn, note) in enumerate(MEMBERS_DATA, start=1):
+    for idx, (members_sheet_row, (_, name, active, t3, t5, cn, note)) in enumerate(active_members, start=1):
         r = 28 + idx
         ws.row_dimensions[r].height = 20
-        status_default = "IN" if active == "TRUE" else "OUT"
+        status_default = "IN"
 
         ws.cell(row=r, column=2, value=idx).alignment = Alignment(horizontal="center", vertical="center")
-        ws.cell(row=r, column=3, value=f"=Members!B{idx + 1}").alignment = Alignment(vertical="center")
+        ws.cell(row=r, column=3, value=f"=Members!B{members_sheet_row}").alignment = Alignment(vertical="center")
         ws.cell(row=r, column=3).font = Font(name=FONT_FAMILY, size=10, bold=True, color=NAVY)
 
         c_status = ws.cell(row=r, column=4, value=status_default)
@@ -526,8 +531,8 @@ def build_dashboard(ws):
             if col_idx in (2, 3, 8, 9, 11) and r % 2 == 1:
                 cell.fill = PatternFill("solid", fgColor=ZEBRA_BG)
 
-    # Total Row (Row 48)
-    tot_r = 29 + len(MEMBERS_DATA)
+    # Total Row
+    tot_r = 29 + len(active_members)
     ws.row_dimensions[tot_r].height = 24
     ws.merge_cells(f"B{tot_r}:C{tot_r}")
     ws[f"B{tot_r}"] = "TỔNG CỘNG QUÝ SẮP TỚI"
@@ -578,7 +583,7 @@ def build_workbook():
         "weight", "expected_vnd", "paid_vnd", "debt_vnd", "note",
     ])
     row_num = 2
-    for q_name, paid_map in [("2026 Q2", Q2_PAID), ("2026 Q3", Q3_PAID), ("2026 Q4", Q4_PAID)]:
+    for q_name, paid_map in [("2026 Q4", Q4_PAID), ("2026 Q3", Q3_PAID), ("2026 Q2", Q2_PAID)]:
         for _, name, _, _, _, _, _ in MEMBERS_DATA:
             paid = paid_map.get(name, 0)
             if q_name == "2026 Q4":
