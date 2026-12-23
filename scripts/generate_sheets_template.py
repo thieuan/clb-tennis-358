@@ -46,25 +46,26 @@ WEIGHT_FMT = "0.0"
 FONT_FAMILY = "Arial"
 
 # Master member list (18 members — Hà em merged into Tạ Minh Hà)
+# Column C (active) uses real booleans True/False so Google Sheets FILTER(..., Members!C2:C100=TRUE) works dynamically
 MEMBERS_DATA = [
-    ("M01", "An", "TRUE", 1, 1, 1, ""),
-    ("M02", "Tùng", "TRUE", 1, 1, 1, ""),
-    ("M03", "Tâm", "TRUE", 0, 1, 1, ""),
-    ("M04", "Quốc", "TRUE", 1, 0, 0, ""),
-    ("M05", "Minh", "TRUE", 0, 0, 0, ""),
-    ("M06", "Tân", "TRUE", 0, 0, 1, ""),
-    ("M07", "Tạ Minh Hà", "TRUE", 0, 1, 0, "Hà em"),
-    ("M08", "Đức", "FALSE", 0, 0, 0, "* Nợ 2800K"),
-    ("M09", "B.sĩ Hiếu", "TRUE", 0, 1, 1, ""),
-    ("M10", "A Hà", "TRUE", 0, 1, 1, ""),
-    ("M11", "Chiến", "TRUE", 1, 1, 1, ""),
-    ("M12", "Khánh", "TRUE", 0, 0, 0, ""),
-    ("M13", "Hoành", "FALSE", 0, 0, 0, ""),
-    ("M14", "A Hoàn", "TRUE", 0, 0, 0, ""),
-    ("M15", "Dương Quý", "TRUE", 1, 0, 0, ""),
-    ("M16", "Hoàng", "TRUE", 0, 0, 0, ""),
-    ("M17", "Hoàng Anh", "TRUE", 1, 0, 0, ""),
-    ("M18", "Trần Dũng", "TRUE", 1, 0, 0, ""),
+    ("M01", "An", True, 1, 1, 1, ""),
+    ("M02", "Tùng", True, 1, 1, 1, ""),
+    ("M03", "Tâm", True, 0, 1, 1, ""),
+    ("M04", "Quốc", True, 1, 0, 0, ""),
+    ("M05", "Minh", True, 0, 0, 0, ""),
+    ("M06", "Tân", True, 0, 0, 1, ""),
+    ("M07", "Tạ Minh Hà", True, 0, 1, 0, "Hà em"),
+    ("M08", "Đức", False, 0, 0, 0, "* Nợ 2800K"),
+    ("M09", "B.sĩ Hiếu", True, 0, 1, 1, ""),
+    ("M10", "A Hà", True, 0, 1, 1, ""),
+    ("M11", "Chiến", True, 1, 1, 1, ""),
+    ("M12", "Khánh", True, 0, 0, 0, ""),
+    ("M13", "Hoành", False, 0, 0, 0, ""),
+    ("M14", "A Hoàn", True, 0, 0, 0, ""),
+    ("M15", "Dương Quý", True, 1, 0, 0, ""),
+    ("M16", "Hoàng", True, 0, 0, 0, ""),
+    ("M17", "Hoàng Anh", True, 1, 0, 0, ""),
+    ("M18", "Trần Dũng", True, 1, 0, 0, ""),
 ]
 
 Q2_PAID = {
@@ -421,10 +422,10 @@ def build_dashboard(ws):
         h_cell.font = Font(name=FONT_FAMILY, size=8, italic=True, color="64748B")
         h_cell.alignment = Alignment(vertical="center")
 
-    active_members = [
-        (orig_idx + 2, m) for orig_idx, m in enumerate(MEMBERS_DATA) if m[2] == "TRUE"
-    ]
-    last_member_row = 28 + len(active_members)
+    # Reserve 25 dynamic rows (rows 29..53) so FILTER(Members!B2:B100, Members!C2:C100=TRUE)
+    # automatically updates when active status changes or new members are added in Members tab.
+    dynamic_slots = 25
+    last_member_row = 28 + dynamic_slots
     planner_outputs = [
         (21, "TỔNG QUỸ CẦN THU", "=SUM(D22:D25)", VND_FMT, LIME_BG, LIME_DARK),
         (22, "TỔNG HỆ SỐ BUỔI (IN)", f"=SUM(H29:H{last_member_row})", WEIGHT_FMT, SOFT_BLUE, NAVY),
@@ -456,7 +457,7 @@ def build_dashboard(ws):
 
     # --- NEXT-QUARTER PER-MEMBER SPLIT TABLE (Rows 27-48) ---
     ws.merge_cells("B27:K27")
-    ws["B27"] = f"BẢNG CHIA QUỸ DỰ KIẾN ({len(active_members)} THÀNH VIÊN ACTIVE) — Đổi IN/OUT hoặc tích buổi (T3/T5/CN) ở cột màu vàng"
+    ws["B27"] = "BẢNG CHIA QUỸ DỰ KIẾN (TỰ ĐỘNG LỌC THÀNH VIÊN ACTIVE TỪ TAB MEMBERS) — Đổi active ở tab Members sẽ tự cập nhật"
     ws["B27"].font = Font(name=FONT_FAMILY, size=9, bold=True, color=NAVY)
     ws["B27"].fill = PatternFill("solid", fgColor=LIME_BG)
     ws["B27"].alignment = Alignment(vertical="center", indent=1)
@@ -485,19 +486,40 @@ def build_dashboard(ws):
     dv_inout = DataValidation(type="list", formula1='"IN,OUT"', allow_blank=False)
     ws.add_data_validation(dv_inout)
 
-    for idx, (members_sheet_row, (_, name, active, t3, t5, cn, note)) in enumerate(active_members, start=1):
+    # C29:C53 pull active members dynamically via universal INDEX/MATCH on Members!H (active_rank)
+    # Works natively in Excel (all versions), Google Sheets, and LibreOffice with zero array-formula quirks.
+    for idx in range(1, dynamic_slots + 1):
         r = 28 + idx
         ws.row_dimensions[r].height = 20
-        status_default = "IN"
 
-        ws.cell(row=r, column=2, value=idx).alignment = Alignment(horizontal="center", vertical="center")
-        ws.cell(row=r, column=3, value=f"=Members!B{members_sheet_row}").alignment = Alignment(vertical="center")
-        ws.cell(row=r, column=3).font = Font(name=FONT_FAMILY, size=10, bold=True, color=NAVY)
+        c_stt = ws.cell(row=r, column=2, value=f'=IF(C{r}="","",ROW()-28)')
+        c_stt.alignment = Alignment(horizontal="center", vertical="center")
+        c_stt.font = Font(name=FONT_FAMILY, size=10, color="0F172A")
 
-        c_status = ws.cell(row=r, column=4, value=status_default)
-        c_t3 = ws.cell(row=r, column=5, value=t3)
-        c_t5 = ws.cell(row=r, column=6, value=t5)
-        c_cn = ws.cell(row=r, column=7, value=cn)
+        c_name = ws.cell(
+            row=r,
+            column=3,
+            value=f'=IFERROR(INDEX(Members!$B$2:$B$100,MATCH(ROW()-28,Members!$H$2:$H$100,0)),"")',
+        )
+        c_name.alignment = Alignment(vertical="center")
+        c_name.font = Font(name=FONT_FAMILY, size=10, bold=True, color=NAVY)
+
+        c_status = ws.cell(row=r, column=4, value=f'=IF(C{r}="","","IN")')
+        c_t3 = ws.cell(
+            row=r,
+            column=5,
+            value=f'=IF(C{r}="","",INDEX(Members!$D$2:$D$100,MATCH(C{r},Members!$B$2:$B$100,0)))',
+        )
+        c_t5 = ws.cell(
+            row=r,
+            column=6,
+            value=f'=IF(C{r}="","",INDEX(Members!$E$2:$E$100,MATCH(C{r},Members!$B$2:$B$100,0)))',
+        )
+        c_cn = ws.cell(
+            row=r,
+            column=7,
+            value=f'=IF(C{r}="","",INDEX(Members!$F$2:$F$100,MATCH(C{r},Members!$B$2:$B$100,0)))',
+        )
         dv_inout.add(c_status)
 
         for inp_c in (c_status, c_t3, c_t5, c_cn):
@@ -505,24 +527,28 @@ def build_dashboard(ws):
             inp_c.font = Font(name=FONT_FAMILY, size=10, bold=True, color=INPUT_TEXT)
             inp_c.alignment = Alignment(horizontal="center", vertical="center")
 
-        c_weight = ws.cell(row=r, column=8, value=f'=IF(D{r}="IN",E{r}+F{r}+G{r}*1.5,0)')
+        c_weight = ws.cell(row=r, column=8, value=f'=IF(C{r}="","",IF(D{r}="IN",E{r}+F{r}+G{r}*1.5,0))')
         c_weight.number_format = WEIGHT_FMT
         c_weight.alignment = Alignment(horizontal="center", vertical="center")
         c_weight.font = Font(name=FONT_FAMILY, size=10, bold=True, color=NAVY)
 
-        c_sug = ws.cell(row=r, column=9, value=f"=IF(H{r}>0,ROUND(H{r}*$J$23,-5),0)")
+        c_sug = ws.cell(row=r, column=9, value=f'=IF(C{r}="","",IF(H{r}>0,ROUND(H{r}*$J$23,-5),0))')
         c_sug.number_format = VND_FMT
         c_sug.alignment = Alignment(horizontal="right", vertical="center")
         c_sug.font = Font(name=FONT_FAMILY, size=10, color="334155")
 
-        c_final = ws.cell(row=r, column=10, value=f"=I{r}")
+        c_final = ws.cell(row=r, column=10, value=f'=IF(C{r}="","",I{r})')
         c_final.number_format = VND_FMT
         c_final.alignment = Alignment(horizontal="right", vertical="center")
         c_final.font = Font(name=FONT_FAMILY, size=10, bold=True, color=GREEN_TEXT)
         c_final.fill = PatternFill("solid", fgColor=GREEN_BG)
 
-        c_note = ws.cell(row=r, column=11, value=note)
-        c_note.font = Font(name=FONT_FAMILY, size=9, color=ROSE_TEXT if note else "475569")
+        c_note = ws.cell(
+            row=r,
+            column=11,
+            value=f'=IF(C{r}="","",INDEX(Members!$G$2:$G$100,MATCH(C{r},Members!$B$2:$B$100,0))&"")',
+        )
+        c_note.font = Font(name=FONT_FAMILY, size=9, color="475569")
         c_note.alignment = Alignment(vertical="center")
 
         for col_idx in range(2, 12):
@@ -532,7 +558,7 @@ def build_dashboard(ws):
                 cell.fill = PatternFill("solid", fgColor=ZEBRA_BG)
 
     # Total Row
-    tot_r = 29 + len(active_members)
+    tot_r = 29 + dynamic_slots
     ws.row_dimensions[tot_r].height = 24
     ws.merge_cells(f"B{tot_r}:C{tot_r}")
     ws[f"B{tot_r}"] = "TỔNG CỘNG QUÝ SẮP TỚI"
@@ -569,12 +595,22 @@ def build_workbook():
     ws_dash.title = "Dashboard"
     build_dashboard(ws_dash)
 
-    # Tab 2: Members
+    # Tab 2: Members (col H = helper active_rank for universal dynamic Dashboard filtering)
     ws_members = wb.create_sheet("Members")
-    ws_members.append(["member_id", "name", "active", "default_t3", "default_t5", "default_cn", "note"])
-    for row in MEMBERS_DATA:
-        ws_members.append(list(row))
-    style_data_sheet(ws_members, [12, 18, 10, 12, 12, 12, 24], "2563EB")
+    ws_members.append([
+        "member_id", "name", "active", "default_t3", "default_t5", "default_cn", "note", "active_rank"
+    ])
+    for idx, row in enumerate(MEMBERS_DATA, start=2):
+        ws_members.append(list(row) + [f'=IF(C{idx}=TRUE,COUNTIF($C$2:C{idx},TRUE),"")'])
+    # Pre-fill helper formula down to row 100 so newly added members auto-appear on Dashboard
+    for r_extra in range(len(MEMBERS_DATA) + 2, 101):
+        ws_members.cell(
+            row=r_extra,
+            column=8,
+            value=f'=IF(C{r_extra}=TRUE,COUNTIF($C$2:C{r_extra},TRUE),"")',
+        )
+    style_data_sheet(ws_members, [12, 18, 10, 12, 12, 12, 24, 12], "2563EB")
+    ws_members.column_dimensions["H"].hidden = True
 
     # Tab 3: Quarterly_Fund
     ws_fund = wb.create_sheet("Quarterly_Fund")
