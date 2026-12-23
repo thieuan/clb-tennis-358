@@ -13,9 +13,10 @@ describe('CLB Tennis 358 App', () => {
     expect(screen.getByText(/Khoảnh khắc trên sân/i)).toBeInTheDocument();
     expect(screen.getAllByRole('img').length).toBeGreaterThanOrEqual(4);
 
-    // Navigate to dedicated Chi phí tab: 2026 Q4 shows Q4 expenses & court invoice
+    // Navigate to dedicated Chi phí tab: 2026 Q4 shows total income, settlement & court invoice
     fireEvent.click(screen.getAllByRole('button', { name: /^Chi phí$/i })[0]);
-    expect(screen.getByText(/Chi Phí Hoạt Động CLB/i)).toBeInTheDocument();
+    expect(screen.getByText(/Chi Phí & Quyết Toán Quý/i)).toBeInTheDocument();
+    expect(screen.getByText(/Quyết toán thu – chi từng quý/i)).toBeInTheDocument();
     expect(screen.getByText(/Hóa đơn tiền sân HVCT — Quý 4\/2026/i)).toBeInTheDocument();
 
     // Switch to 2026 Q3 in Expenses tab: shows Q3 court invoice
