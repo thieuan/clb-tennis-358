@@ -47,12 +47,25 @@ export default function App() {
   );
 
   const [selectedQuarter, setSelectedQuarter] = useState<string>('2026 Q4');
+  const [hasPickedQuarter, setHasPickedQuarter] = useState(false);
+
+  const handleSelectQuarter = useCallback((quarter: string) => {
+    setHasPickedQuarter(true);
+    setSelectedQuarter(quarter);
+  }, []);
+
+  const latestQuarter = useMemo(() => {
+    const withMembers = quarters.filter((q) => q.activeMembersCount > 0);
+    return withMembers[withMembers.length - 1] ?? quarters[quarters.length - 1] ?? null;
+  }, [quarters]);
 
   useEffect(() => {
-    if (quarters.length > 0 && !quarters.some((q) => q.quarter === selectedQuarter)) {
+    if (!hasPickedQuarter && latestQuarter) {
+      setSelectedQuarter(latestQuarter.quarter);
+    } else if (quarters.length > 0 && !quarters.some((q) => q.quarter === selectedQuarter)) {
       setSelectedQuarter(quarters[quarters.length - 1].quarter);
     }
-  }, [quarters, selectedQuarter]);
+  }, [quarters, latestQuarter, selectedQuarter, hasPickedQuarter]);
 
   const upcomingSessions = useMemo(() => getUpcomingSessions(), []);
 
@@ -89,11 +102,6 @@ export default function App() {
     },
     [],
   );
-
-  const latestQuarter = useMemo(() => {
-    const withMembers = quarters.filter((q) => q.activeMembersCount > 0);
-    return withMembers[withMembers.length - 1] ?? quarters[quarters.length - 1] ?? null;
-  }, [quarters]);
 
   const sourceBadge =
     source.mode === 'live'
@@ -191,7 +199,7 @@ export default function App() {
           <FundSection
             quarters={quarters}
             selectedQuarter={selectedQuarter}
-            onSelectQuarter={setSelectedQuarter}
+            onSelectQuarter={handleSelectQuarter}
             onOpenExpenses={() => setActiveTab('expenses')}
           />
         )}
@@ -201,7 +209,7 @@ export default function App() {
             quarters={quarters}
             invoices={QUARTER_INVOICES}
             selectedQuarter={selectedQuarter}
-            onSelectQuarter={setSelectedQuarter}
+            onSelectQuarter={handleSelectQuarter}
           />
         )}
 

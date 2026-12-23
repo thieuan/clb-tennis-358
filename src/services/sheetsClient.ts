@@ -14,12 +14,15 @@ import type {
 const FETCH_TIMEOUT_MS = 8000;
 const CACHE_KEY = 'clb358_dataset_cache_v1';
 const LOCAL_ATTENDANCE_KEY = 'clb358_local_attendance_v1';
+export const DEFAULT_GOOGLE_SHEET_ID = '1agwpudnd74dhNXQPLkue2VOWBCaimOCoLy6v0b-69kI';
 
 const VALID_SLOTS = new Set<SessionSlot>(['T3', 'T5', 'CN']);
 const VALID_STATUS = new Set<AttendanceStatus>(['IN', 'OUT']);
 
 export function getEnvConfig() {
-  const sheetId = (import.meta.env.VITE_GOOGLE_SHEET_ID as string | undefined)?.trim() || '';
+  const envSheetId = (import.meta.env.VITE_GOOGLE_SHEET_ID as string | undefined)?.trim() || '';
+  const sheetId =
+    envSheetId || (import.meta.env.MODE === 'test' ? '' : DEFAULT_GOOGLE_SHEET_ID);
   const appsScriptUrl =
     (import.meta.env.VITE_APPS_SCRIPT_URL as string | undefined)?.trim() || '';
   return {
