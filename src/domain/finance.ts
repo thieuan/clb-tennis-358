@@ -1,4 +1,4 @@
-import type { ExpenseItem, QuarterFundEntry, QuarterSummary } from './types';
+import type { ExpenseItem, Member, QuarterFundEntry, QuarterSummary } from './types';
 
 const OPENING_BALANCE_CATEGORY = 'tồn từ quý trước';
 
@@ -144,4 +144,51 @@ export function summarizeQuarters(
   }
 
   return summaries;
+}
+
+/**
+ * Derive club member roster and active status directly from Quarterly_Fund entries.
+ * Active status and default T3/T5/CN schedule come from the latest quarter that has IN entries.
+ */
+export function deriveMembersFromFundEntries(fundEntries: QuarterFundEntry[]): Member[] {
+  if (fundEntries.length === 0) return [];
+
+  const quarters = Array.from(new Set(fundEntries.map((e) => e.quarter))).sort(compareQuarters);
+  let latestActiveQuarter = quarters[quarters.length - 1];
+  for (let i = quarters.length - 1; i >= 0; i--) {
+    const q = quarters[i];
+    if (fundEntries.some((e) => e.quarter === q && e.status === 'IN')) {
+      latestActiveQuarter = q;
+      break;
+    }
+  }
+
+  const latestEntries = fundEntries.filter((e) => e.quarter === latestActiveQuarter);
+  const latestMap = new Map<string, QuarterFundEntry>();
+  for (const entry of latestEntries) {
+    latestMap.set(entry.memberName, entry);
+  }
+
+  const seen = new Set<string>();
+  const orderedNames: string[] = [];
+
+  for (const entry of latestEntries) {
+    if (!seen.has(entry.memberName)) {
+      seen.add(entry.memberName);
+      orderedNames.push(entry.memberName);
+    }
+  }
+
+  return orderedNames.map((name, idx) => {
+    const latest = latestMap.get(name)!;
+    return {
+      id: `M${String(idx + 1).padStart(2, '0')}`,
+      name,
+      active: latest.status === 'IN',
+      defaultT3: latest.t3,
+      defaultT5: latest.t5,
+      defaultCn: latest.cn,
+      note: latest.note,
+    };
+  });
 }

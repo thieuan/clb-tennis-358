@@ -4,6 +4,7 @@ import {
   calcSessionWeight,
   calcSuggestedFee,
   compareQuarters,
+  deriveMembersFromFundEntries,
   formatVnd,
   parseVnd,
   summarizeQuarters,
@@ -86,5 +87,16 @@ describe('finance domain engine', () => {
     expect(q4Ha?.paidVnd).toBe(3_000_000);
     expect(q4Ha?.debtVnd).toBe(0);
     expect(formatVnd(-2_650_000)).toContain('2.650.000');
+  });
+
+  it('derives active members and schedules directly from Quarterly_Fund without a Members sheet', () => {
+    const derived = deriveMembersFromFundEntries(SEED_FUND_ENTRIES);
+    expect(derived).toHaveLength(18);
+    expect(derived.filter((m) => m.active)).toHaveLength(16);
+    const duc = derived.find((m) => m.name === 'Đức');
+    const ha = derived.find((m) => m.name === 'Tạ Minh Hà');
+    expect(duc?.active).toBe(false);
+    expect(ha?.active).toBe(true);
+    expect(ha?.defaultT5).toBe(1);
   });
 });

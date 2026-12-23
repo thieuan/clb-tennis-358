@@ -1,5 +1,5 @@
 import { SEED_DATASET } from '../data/seedData';
-import { calcSessionWeight, parseVnd } from '../domain/finance';
+import { calcSessionWeight, deriveMembersFromFundEntries, parseVnd } from '../domain/finance';
 import type {
   AttendanceRecord,
   AttendanceStatus,
@@ -255,22 +255,22 @@ export async function loadClubData(): Promise<{
   }
 
   try {
-    const [membersRows, fundRows, expenseRows, attendanceRows] = await Promise.all([
-      fetchSheetCsv(sheetId, 'Members'),
+    const [fundRows, expenseRows, attendanceRows] = await Promise.all([
       fetchSheetCsv(sheetId, 'Quarterly_Fund'),
       fetchSheetCsv(sheetId, 'Expenses'),
       fetchSheetCsv(sheetId, 'Attendance').catch(() => []),
     ]);
 
+    const fundEntries = parseFundRows(fundRows);
     const dataset: ClubDataset = {
-      members: parseMembersRows(membersRows),
-      fundEntries: parseFundRows(fundRows),
+      members: deriveMembersFromFundEntries(fundEntries),
+      fundEntries,
       expenses: parseExpenseRows(expenseRows),
       attendance: parseAttendanceRows(attendanceRows),
     };
 
-    if (dataset.members.length === 0 || dataset.fundEntries.length === 0) {
-      throw new Error('Google Sheet chưa có dữ liệu ở tab Members hoặc Quarterly_Fund.');
+    if (dataset.fundEntries.length === 0) {
+      throw new Error('Google Sheet chưa có dữ liệu ở tab Quarterly_Fund.');
     }
 
     const syncedAt = new Date().toISOString();

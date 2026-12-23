@@ -1,10 +1,9 @@
 """
-Generate the normalized Google Sheets workbook for CLB Tennis 358:
+Generate the normalized Google Sheets workbook for CLB Tennis 358 (4 sheets):
   1. Dashboard       — Executive quarterly overview + Next-quarter fund splitting calculator
-  2. Members         — 19 club members (master roster)
-  3. Quarterly_Fund  — Historical & active quarterly contributions (web-compatible schema)
-  4. Expenses        — Quarterly expenses (web-compatible schema)
-  5. Attendance      — Weekly T3/T5/CN check-in log (Apps Script compatible)
+  2. Quarterly_Fund  — Single source of truth for members (IN/OUT), schedules & quarterly contributions
+  3. Expenses        — Quarterly expenses (newest quarter first)
+  4. Attendance      — Weekly T3/T5/CN check-in log (Apps Script compatible)
 """
 
 from pathlib import Path
@@ -466,7 +465,7 @@ def build_dashboard(ws):
 
     # --- NEXT-QUARTER PER-MEMBER SPLIT TABLE (Rows 27-48) ---
     ws.merge_cells("B27:K27")
-    ws["B27"] = "BẢNG CHIA QUỸ DỰ KIẾN (TỰ ĐỘNG LỌC THÀNH VIÊN ACTIVE TỪ TAB MEMBERS) — Đổi active ở tab Members sẽ tự cập nhật"
+    ws["B27"] = "BẢNG CHIA QUỸ DỰ KIẾN (TỰ ĐỘNG LỌC THÀNH VIÊN IN TỪ QUARTERLY_FUND THEO QUÝ D5) — Đổi IN/OUT ở Quarterly_Fund sẽ tự cập nhật"
     ws["B27"].font = Font(name=FONT_FAMILY, size=9, bold=True, color=NAVY)
     ws["B27"].fill = PatternFill("solid", fgColor=LIME_BG)
     ws["B27"].alignment = Alignment(vertical="center", indent=1)
@@ -495,8 +494,7 @@ def build_dashboard(ws):
     dv_inout = DataValidation(type="list", formula1='"IN,OUT"', allow_blank=False)
     ws.add_data_validation(dv_inout)
 
-    # C29:C53 pull active members dynamically via universal INDEX/MATCH on Members!H (active_rank)
-    # Works natively in Excel (all versions), Google Sheets, and LibreOffice with zero array-formula quirks.
+    # C29:C53 pull active (IN) members dynamically from Quarterly_Fund!L (current_in_rank for quarter $D$5)
     for idx in range(1, dynamic_slots + 1):
         r = 28 + idx
         ws.row_dimensions[r].height = 20
@@ -508,7 +506,7 @@ def build_dashboard(ws):
         c_name = ws.cell(
             row=r,
             column=3,
-            value=f'=IFERROR(INDEX(Members!$B$2:$B$100,MATCH(ROW()-28,Members!$H$2:$H$100,0)),"")',
+            value=f'=IFERROR(INDEX(Quarterly_Fund!$B$2:$B$300,MATCH(ROW()-28,Quarterly_Fund!$L$2:$L$300,0)),"")',
         )
         c_name.alignment = Alignment(vertical="center")
         c_name.font = Font(name=FONT_FAMILY, size=10, bold=True, color=NAVY)
@@ -517,17 +515,17 @@ def build_dashboard(ws):
         c_t3 = ws.cell(
             row=r,
             column=5,
-            value=f'=IF(C{r}="","",INDEX(Members!$D$2:$D$100,MATCH(C{r},Members!$B$2:$B$100,0)))',
+            value=f'=IF(C{r}="","",INDEX(Quarterly_Fund!$D$2:$D$300,MATCH(ROW()-28,Quarterly_Fund!$L$2:$L$300,0)))',
         )
         c_t5 = ws.cell(
             row=r,
             column=6,
-            value=f'=IF(C{r}="","",INDEX(Members!$E$2:$E$100,MATCH(C{r},Members!$B$2:$B$100,0)))',
+            value=f'=IF(C{r}="","",INDEX(Quarterly_Fund!$E$2:$E$300,MATCH(ROW()-28,Quarterly_Fund!$L$2:$L$300,0)))',
         )
         c_cn = ws.cell(
             row=r,
             column=7,
-            value=f'=IF(C{r}="","",INDEX(Members!$F$2:$F$100,MATCH(C{r},Members!$B$2:$B$100,0)))',
+            value=f'=IF(C{r}="","",INDEX(Quarterly_Fund!$F$2:$F$300,MATCH(ROW()-28,Quarterly_Fund!$L$2:$L$300,0)))',
         )
         dv_inout.add(c_status)
 
@@ -555,7 +553,7 @@ def build_dashboard(ws):
         c_note = ws.cell(
             row=r,
             column=11,
-            value=f'=IF(C{r}="","",INDEX(Members!$G$2:$G$100,MATCH(C{r},Members!$B$2:$B$100,0))&"")',
+            value=f'=IF(C{r}="","",INDEX(Quarterly_Fund!$K$2:$K$300,MATCH(ROW()-28,Quarterly_Fund!$L$2:$L$300,0))&"")',
         )
         c_note.font = Font(name=FONT_FAMILY, size=9, color="475569")
         c_note.alignment = Alignment(vertical="center")
@@ -604,32 +602,15 @@ def build_workbook():
     ws_dash.title = "Dashboard"
     build_dashboard(ws_dash)
 
-    # Tab 2: Members (col H = helper active_rank for universal dynamic Dashboard filtering)
-    ws_members = wb.create_sheet("Members")
-    ws_members.append([
-        "member_id", "name", "active", "default_t3", "default_t5", "default_cn", "note", "active_rank"
-    ])
-    for idx, row in enumerate(MEMBERS_DATA, start=2):
-        ws_members.append(list(row) + [f'=IF(C{idx}=TRUE,COUNTIF($C$2:C{idx},TRUE),"")'])
-    # Pre-fill helper formula down to row 100 so newly added members auto-appear on Dashboard
-    for r_extra in range(len(MEMBERS_DATA) + 2, 101):
-        ws_members.cell(
-            row=r_extra,
-            column=8,
-            value=f'=IF(C{r_extra}=TRUE,COUNTIF($C$2:C{r_extra},TRUE),"")',
-        )
-    style_data_sheet(ws_members, [12, 18, 10, 12, 12, 12, 24, 12], "2563EB")
-    ws_members.column_dimensions["H"].hidden = True
-
-    # Tab 3: Quarterly_Fund
+    # Tab 2: Quarterly_Fund (single source of truth for members IN/OUT + hidden col L rank for Dashboard)
     ws_fund = wb.create_sheet("Quarterly_Fund")
     ws_fund.append([
         "quarter", "member_name", "status", "t3", "t5", "cn",
-        "weight", "expected_vnd", "paid_vnd", "debt_vnd", "note",
+        "weight", "expected_vnd", "paid_vnd", "debt_vnd", "note", "current_in_rank",
     ])
     row_num = 2
     for q_name, paid_map in [("2026 Q4", Q4_PAID), ("2026 Q3", Q3_PAID), ("2026 Q2", Q2_PAID)]:
-        for _, name, _, _, _, _, _ in MEMBERS_DATA:
+        for _, name, _, _, _, _, m_note in MEMBERS_DATA:
             paid = paid_map.get(name, 0)
             if q_name == "2026 Q4":
                 t3, t5, cn = Q4_SCHEDULE.get(name, (0, 0, 0))
@@ -639,7 +620,7 @@ def build_workbook():
                     if (paid > 0 or t3 + t5 + cn > 0 or expected > 0) and name not in ("Đức", "Hoành")
                     else "OUT"
                 )
-                note = "* Nợ 2800K" if name == "Đức" else ""
+                note = "* Nợ 2800K" if name == "Đức" else m_note
             else:
                 t3, t5, cn = (0, 0, 0)
                 expected = paid
@@ -649,6 +630,7 @@ def build_workbook():
                 q_name, name, status, t3, t5, cn,
                 f"=D{row_num}+E{row_num}+F{row_num}*1.5",
                 expected, paid, f"=MAX(0,H{row_num}-I{row_num})", note,
+                f'=IF(AND(A{row_num}=Dashboard!$D$5,C{row_num}="IN"),COUNTIFS($A$2:A{row_num},Dashboard!$D$5,$C$2:C{row_num},"IN"),"")',
             ])
             for col_letter in ("H", "I", "J"):
                 ws_fund[f"{col_letter}{row_num}"].number_format = PLAIN_VND_FMT
@@ -659,14 +641,23 @@ def build_workbook():
                 f"=D{row_num}+E{row_num}+F{row_num}*1.5",
                 3500000, 3500000, f"=MAX(0,H{row_num}-I{row_num})",
                 "Khớp tổng C21 file Excel gốc (30.007.000 đ)",
+                f'=IF(AND(A{row_num}=Dashboard!$D$5,C{row_num}="IN"),COUNTIFS($A$2:A{row_num},Dashboard!$D$5,$C$2:C{row_num},"IN"),"")',
             ])
             for col_letter in ("H", "I", "J"):
                 ws_fund[f"{col_letter}{row_num}"].number_format = PLAIN_VND_FMT
             row_num += 1
-    style_data_sheet(ws_fund, [12, 24, 10, 7, 7, 7, 9, 15, 15, 14, 34], "0284C7")
+    # Pre-fill helper formula down to row 300 so newly added quarters/members auto-appear on Dashboard
+    for r_extra in range(row_num, 301):
+        ws_fund.cell(
+            row=r_extra,
+            column=12,
+            value=f'=IF(AND(A{r_extra}=Dashboard!$D$5,C{r_extra}="IN"),COUNTIFS($A$2:A{r_extra},Dashboard!$D$5,$C$2:C{r_extra},"IN"),"")',
+        )
+    style_data_sheet(ws_fund, [12, 24, 10, 7, 7, 7, 9, 15, 15, 14, 34, 14], "0284C7")
+    ws_fund.column_dimensions["L"].hidden = True
     dv_fund_status = DataValidation(type="list", formula1='"IN,OUT"', allow_blank=False)
     ws_fund.add_data_validation(dv_fund_status)
-    dv_fund_status.add(f"C2:C{ws_fund.max_row}")
+    dv_fund_status.add("C2:C300")
 
     # Tab 4: Expenses
     ws_exp = wb.create_sheet("Expenses")
@@ -684,7 +675,7 @@ def build_workbook():
         ws_att[f"A{r_i}"].number_format = "@"
 
     wb.save(OUT_TEMPLATE)
-    print(f"Generated 5-sheet workbook with Dashboard: {OUT_TEMPLATE}")
+    print(f"Generated 4-sheet workbook (no Members tab): {OUT_TEMPLATE}")
 
 
 if __name__ == "__main__":

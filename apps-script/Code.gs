@@ -12,7 +12,7 @@
  */
 
 const ATTENDANCE_SHEET_NAME = 'Attendance';
-const MEMBERS_SHEET_NAME = 'Members';
+const FUND_SHEET_NAME = 'Quarterly_Fund';
 const ALLOWED_SLOTS = { T3: true, T5: true, CN: true };
 const ALLOWED_STATUS = { IN: true, OUT: true };
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -39,11 +39,11 @@ function getAttendanceSheet() {
 
 function getAllowedMemberSet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName(MEMBERS_SHEET_NAME);
+  const sheet = ss.getSheetByName(FUND_SHEET_NAME);
   const allowed = Object.create(null);
   if (!sheet) return allowed;
   const rows = sheet.getDataRange().getDisplayValues();
-  // Column B (index 1) is member name
+  // Column B (index 1) is member_name in Quarterly_Fund
   for (let i = 1; i < rows.length; i++) {
     const name = String(rows[i][1] || '').trim();
     if (name) {
