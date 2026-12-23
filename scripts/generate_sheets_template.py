@@ -45,7 +45,7 @@ WEIGHT_FMT = "0.0"
 
 FONT_FAMILY = "Arial"
 
-# Master member list (19 members — keeping Hà em and Tạ Minh Hà separate)
+# Master member list (18 members — Hà em merged into Tạ Minh Hà)
 MEMBERS_DATA = [
     ("M01", "An", "TRUE", 1, 1, 1, ""),
     ("M02", "Tùng", "TRUE", 1, 1, 1, ""),
@@ -53,7 +53,7 @@ MEMBERS_DATA = [
     ("M04", "Quốc", "TRUE", 1, 0, 0, ""),
     ("M05", "Minh", "TRUE", 0, 0, 0, ""),
     ("M06", "Tân", "TRUE", 0, 0, 1, ""),
-    ("M07", "Hà em", "TRUE", 0, 0, 0, ""),
+    ("M07", "Tạ Minh Hà", "TRUE", 0, 1, 0, "Hà em"),
     ("M08", "Đức", "FALSE", 0, 0, 0, "* Nợ 2800K"),
     ("M09", "B.sĩ Hiếu", "TRUE", 0, 1, 1, ""),
     ("M10", "A Hà", "TRUE", 0, 1, 1, ""),
@@ -64,42 +64,41 @@ MEMBERS_DATA = [
     ("M15", "Dương Quý", "TRUE", 1, 0, 0, ""),
     ("M16", "Hoàng", "TRUE", 0, 0, 0, ""),
     ("M17", "Hoàng Anh", "TRUE", 1, 0, 0, ""),
-    ("M18", "Tạ Minh Hà", "TRUE", 0, 1, 0, ""),
-    ("M19", "Trần Dũng", "TRUE", 1, 0, 0, ""),
+    ("M18", "Trần Dũng", "TRUE", 1, 0, 0, ""),
 ]
 
 Q2_PAID = {
     "An": 5200000, "Tùng": 5200000, "Tâm": 3500000, "Quốc": 1500000,
-    "Minh": 1200000, "Tân": 3500000, "Hà em": 0, "Đức": 0,
+    "Minh": 1200000, "Tân": 3500000, "Tạ Minh Hà": 0, "Đức": 0,
     "B.sĩ Hiếu": 2000000, "A Hà": 3200000, "Chiến": 5200000, "Khánh": 0,
     "Hoành": 0,
 }
 Q3_PAID = {
     "An": 3800000, "Tùng": 3800000, "Tâm": 3800000, "Quốc": 1200000,
-    "Minh": 2400000, "Tân": 2800000, "Hà em": 2400000,
+    "Minh": 2400000, "Tân": 2800000, "Tạ Minh Hà": 2400000,
     "B.sĩ Hiếu": 1700000, "A Hà": 1700000, "Chiến": 3800000, "Khánh": 2400000,
     "Hoành": 1700000,
 }
 Q4_PAID = {
     "An": 5200000, "Tùng": 5200000, "Tâm": 3800000, "Quốc": 1500000,
-    "Minh": 3000000, "Tân": 3800000, "Hà em": 3000000, "Đức": 0,
+    "Minh": 3000000, "Tân": 3800000, "Tạ Minh Hà": 3000000, "Đức": 0,
     "B.sĩ Hiếu": 2200000, "A Hà": 2200000, "Chiến": 3800000, "Khánh": 1500000,
     "Hoành": 0, "A Hoàn": 2200000, "Dương Quý": 1500000, "Hoàng": 0,
     "Hoàng Anh": 1000000,
 }
 Q4_EXPECTED = {
     "An": 5200000, "Tùng": 5200000, "Tâm": 3800000, "Quốc": 1500000,
-    "Minh": 3000000, "Tân": 3800000, "Hà em": 3000000, "Đức": 2800000,
+    "Minh": 3000000, "Tân": 3800000, "Tạ Minh Hà": 3000000, "Đức": 2800000,
     "B.sĩ Hiếu": 2200000, "A Hà": 2200000, "Chiến": 3800000, "Khánh": 1500000,
     "Hoành": 0, "A Hoàn": 2200000, "Dương Quý": 1500000, "Hoàng": 1700000,
-    "Hoàng Anh": 1000000, "Tạ Minh Hà": 3000000, "Trần Dũng": 0,
+    "Hoàng Anh": 1000000, "Trần Dũng": 0,
 }
 Q4_SCHEDULE = {
     "An": (1, 1, 1), "Tùng": (1, 1, 1), "Tâm": (0, 1, 1), "Quốc": (1, 0, 0),
-    "Minh": (0, 0, 0), "Tân": (0, 0, 1), "Hà em": (0, 0, 0), "Đức": (0, 0, 0),
+    "Minh": (0, 0, 0), "Tân": (0, 0, 1), "Tạ Minh Hà": (0, 1, 0), "Đức": (0, 0, 0),
     "B.sĩ Hiếu": (0, 1, 1), "A Hà": (0, 1, 1), "Chiến": (1, 1, 1), "Khánh": (0, 0, 0),
     "Hoành": (0, 0, 0), "A Hoàn": (0, 0, 0), "Dương Quý": (1, 0, 0), "Hoàng": (0, 0, 0),
-    "Hoàng Anh": (1, 0, 0), "Tạ Minh Hà": (0, 1, 0), "Trần Dũng": (1, 0, 0),
+    "Hoàng Anh": (1, 0, 0), "Trần Dũng": (1, 0, 0),
 }
 
 EXPENSES_DATA = [
@@ -420,11 +419,12 @@ def build_dashboard(ws):
         h_cell.font = Font(name=FONT_FAMILY, size=8, italic=True, color="64748B")
         h_cell.alignment = Alignment(vertical="center")
 
+    last_member_row = 28 + len(MEMBERS_DATA)
     planner_outputs = [
         (21, "TỔNG QUỸ CẦN THU", "=SUM(D22:D25)", VND_FMT, LIME_BG, LIME_DARK),
-        (22, "TỔNG HỆ SỐ BUỔI (IN)", "=SUM(H29:H47)", WEIGHT_FMT, SOFT_BLUE, NAVY),
+        (22, "TỔNG HỆ SỐ BUỔI (IN)", f"=SUM(H29:H{last_member_row})", WEIGHT_FMT, SOFT_BLUE, NAVY),
         (23, "ĐƠN GIÁ / 1 ĐƠN VỊ BUỔI", "=IF(J22>0,J21/J22,0)", VND_FMT, GREEN_BG, GREEN_TEXT),
-        (24, "TỔNG CHỐT THU THỰC TẾ", "=SUM(J29:J47)", VND_FMT, SOFT_BLUE, NAVY),
+        (24, "TỔNG CHỐT THU THỰC TẾ", f"=SUM(J29:J{last_member_row})", VND_FMT, SOFT_BLUE, NAVY),
         (25, "DƯ / THIẾU SO VỚI DỰ TOÁN", "=J24-J21", VND_FMT, "FEF3C7", "92400E"),
     ]
     for r, label, formula, num_fmt, bg, fg in planner_outputs:

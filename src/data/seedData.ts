@@ -15,7 +15,7 @@ export const SEED_MEMBERS: Member[] = [
   { id: 'M04', name: 'Quốc', active: true, defaultT3: 1, defaultT5: 0, defaultCn: 0, note: '' },
   { id: 'M05', name: 'Minh', active: true, defaultT3: 0, defaultT5: 0, defaultCn: 0, note: '' },
   { id: 'M06', name: 'Tân', active: true, defaultT3: 0, defaultT5: 0, defaultCn: 1, note: '' },
-  { id: 'M07', name: 'Hà em', active: true, defaultT3: 0, defaultT5: 0, defaultCn: 0, note: '' },
+  { id: 'M07', name: 'Tạ Minh Hà', active: true, defaultT3: 0, defaultT5: 1, defaultCn: 0, note: 'Hà em' },
   { id: 'M08', name: 'Đức', active: false, defaultT3: 0, defaultT5: 0, defaultCn: 0, note: '* Nợ 2800K' },
   { id: 'M09', name: 'B.sĩ Hiếu', active: true, defaultT3: 0, defaultT5: 1, defaultCn: 1, note: '' },
   { id: 'M10', name: 'A Hà', active: true, defaultT3: 0, defaultT5: 1, defaultCn: 1, note: '' },
@@ -26,8 +26,7 @@ export const SEED_MEMBERS: Member[] = [
   { id: 'M15', name: 'Dương Quý', active: true, defaultT3: 1, defaultT5: 0, defaultCn: 0, note: '' },
   { id: 'M16', name: 'Hoàng', active: true, defaultT3: 0, defaultT5: 0, defaultCn: 0, note: '' },
   { id: 'M17', name: 'Hoàng Anh', active: true, defaultT3: 1, defaultT5: 0, defaultCn: 0, note: '' },
-  { id: 'M18', name: 'Tạ Minh Hà', active: true, defaultT3: 0, defaultT5: 1, defaultCn: 0, note: '' },
-  { id: 'M19', name: 'Trần Dũng', active: true, defaultT3: 1, defaultT5: 0, defaultCn: 0, note: '' },
+  { id: 'M18', name: 'Trần Dũng', active: true, defaultT3: 1, defaultT5: 0, defaultCn: 0, note: '' },
 ];
 
 const q2Paid: Record<string, number> = {
@@ -37,7 +36,7 @@ const q2Paid: Record<string, number> = {
   Quốc: 1_500_000,
   Minh: 1_200_000,
   Tân: 3_500_000,
-  'Hà em': 0,
+  'Tạ Minh Hà': 0,
   Đức: 0,
   'B.sĩ Hiếu': 2_000_000,
   'A Hà': 3_200_000,
@@ -53,7 +52,7 @@ const q3Paid: Record<string, number> = {
   Quốc: 1_200_000,
   Minh: 2_400_000,
   Tân: 2_800_000,
-  'Hà em': 2_400_000,
+  'Tạ Minh Hà': 2_400_000,
   'B.sĩ Hiếu': 1_700_000,
   'A Hà': 1_700_000,
   Chiến: 3_800_000,
@@ -68,7 +67,7 @@ const q4Paid: Record<string, number> = {
   Quốc: 1_500_000,
   Minh: 3_000_000,
   Tân: 3_800_000,
-  'Hà em': 3_000_000,
+  'Tạ Minh Hà': 3_000_000,
   Đức: 0,
   'B.sĩ Hiếu': 2_200_000,
   'A Hà': 2_200_000,
@@ -88,7 +87,7 @@ const q4Expected: Record<string, number> = {
   Quốc: 1_500_000,
   Minh: 3_000_000,
   Tân: 3_800_000,
-  'Hà em': 3_000_000,
+  'Tạ Minh Hà': 3_000_000,
   Đức: 2_800_000,
   'B.sĩ Hiếu': 2_200_000,
   'A Hà': 2_200_000,
@@ -99,7 +98,6 @@ const q4Expected: Record<string, number> = {
   'Dương Quý': 1_500_000,
   Hoàng: 1_700_000,
   'Hoàng Anh': 1_000_000,
-  'Tạ Minh Hà': 3_000_000,
   'Trần Dũng': 0,
 };
 
@@ -110,7 +108,7 @@ const q4Schedule: Record<string, [number, number, number]> = {
   Quốc: [1, 0, 0],
   Minh: [0, 0, 0],
   Tân: [0, 0, 1],
-  'Hà em': [0, 0, 0],
+  'Tạ Minh Hà': [0, 1, 0],
   Đức: [0, 0, 0],
   'B.sĩ Hiếu': [0, 1, 1],
   'A Hà': [0, 1, 1],
@@ -121,7 +119,6 @@ const q4Schedule: Record<string, [number, number, number]> = {
   'Dương Quý': [1, 0, 0],
   Hoàng: [0, 0, 0],
   'Hoàng Anh': [1, 0, 0],
-  'Tạ Minh Hà': [0, 1, 0],
   'Trần Dũng': [1, 0, 0],
 };
 

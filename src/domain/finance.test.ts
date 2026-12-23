@@ -67,12 +67,20 @@ describe('finance domain engine', () => {
     expect(q4.totalWeight).toBe(24.5);
   });
 
-  it('keeps all 19 members with Hà em and Tạ Minh Hà distinct', () => {
-    expect(SEED_MEMBERS).toHaveLength(19);
+  it('merges Hà em into Tạ Minh Hà (18 members total) with accurate Q4 payment & schedule', () => {
+    expect(SEED_MEMBERS).toHaveLength(18);
     const names = SEED_MEMBERS.map((m) => m.name);
-    expect(names).toContain('Hà em');
     expect(names).toContain('Tạ Minh Hà');
+    expect(names).not.toContain('Hà em');
     expect(names).toContain('Trần Dũng');
+
+    const summaries = summarizeQuarters(SEED_FUND_ENTRIES, SEED_EXPENSES);
+    const q4Ha = summaries[2].entries.find((e) => e.memberName === 'Tạ Minh Hà');
+    expect(q4Ha).toBeDefined();
+    expect(q4Ha?.t5).toBe(1);
+    expect(q4Ha?.weight).toBe(1);
+    expect(q4Ha?.paidVnd).toBe(3_000_000);
+    expect(q4Ha?.debtVnd).toBe(0);
     expect(formatVnd(-2_650_000)).toContain('2.650.000');
   });
 });
