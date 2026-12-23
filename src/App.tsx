@@ -206,12 +206,7 @@ export default function App() {
         )}
 
         {activeTab === 'members' && (
-          <MembersSection
-            members={dataset.members}
-            quarters={quarters}
-            selectedQuarter={selectedQuarter}
-            onSelectQuarter={setSelectedQuarter}
-          />
+          <MembersSection members={dataset.members} currentQuarter={latestQuarter} />
         )}
 
         {activeTab === 'attendance' && (

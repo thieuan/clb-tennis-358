@@ -1,81 +1,69 @@
 import { useMemo, useState } from 'react';
 import { AlertCircle, Users } from 'lucide-react';
-import { formatVnd } from '../domain/finance';
+import { calcSessionWeight, formatVnd } from '../domain/finance';
 import type { Member, QuarterSummary } from '../domain/types';
 
 interface MembersSectionProps {
   members: Member[];
-  quarters: QuarterSummary[];
-  selectedQuarter: string;
-  onSelectQuarter: (quarter: string) => void;
+  currentQuarter: QuarterSummary | null;
 }
 
-type RosterFilter = 'ALL' | 'IN' | 'OUT' | 'T3' | 'T5' | 'CN';
+type RosterFilter = 'ALL' | 'T3' | 'T5' | 'CN';
 
-export function MembersSection({
-  members,
-  quarters,
-  selectedQuarter,
-  onSelectQuarter,
-}: MembersSectionProps) {
+export function MembersSection({ members, currentQuarter }: MembersSectionProps) {
   const [filter, setFilter] = useState<RosterFilter>('ALL');
 
-  const summary = useMemo(
-    () => quarters.find((q) => q.quarter === selectedQuarter) ?? quarters[quarters.length - 1],
-    [quarters, selectedQuarter],
-  );
+  const activeMembers = useMemo(() => {
+    const entryMap = new Map(
+      (currentQuarter?.entries ?? []).map((entry) => [entry.memberName, entry]),
+    );
 
-  const memberNameSet = useMemo(() => new Set(members.map((m) => m.name)), [members]);
-
-  const rosterEntries = useMemo(() => {
-    if (!summary) return [];
-    if (memberNameSet.size === 0) return summary.entries;
-    return summary.entries.filter((e) => memberNameSet.has(e.memberName));
-  }, [summary, memberNameSet]);
+    return members
+      .filter((m) => m.active)
+      .map((member) => {
+        const entry = entryMap.get(member.name);
+        const t3 = entry ? entry.t3 : member.defaultT3;
+        const t5 = entry ? entry.t5 : member.defaultT5;
+        const cn = entry ? entry.cn : member.defaultCn;
+        const weight = entry ? entry.weight : calcSessionWeight(t3, t5, cn);
+        return {
+          id: member.id,
+          name: member.name,
+          t3,
+          t5,
+          cn,
+          weight,
+          paidVnd: entry?.paidVnd ?? 0,
+          debtVnd: entry?.debtVnd ?? 0,
+          note: entry?.note || member.note,
+        };
+      });
+  }, [members, currentQuarter]);
 
   const filtered = useMemo(() => {
-    return rosterEntries.filter((e) => {
-      if (filter === 'IN') return e.status === 'IN';
-      if (filter === 'OUT') return e.status === 'OUT';
-      if (filter === 'T3') return e.t3 > 0;
-      if (filter === 'T5') return e.t5 > 0;
-      if (filter === 'CN') return e.cn > 0;
+    return activeMembers.filter((m) => {
+      if (filter === 'T3') return m.t3 > 0;
+      if (filter === 'T5') return m.t5 > 0;
+      if (filter === 'CN') return m.cn > 0;
       return true;
     });
-  }, [rosterEntries, filter]);
+  }, [activeMembers, filter]);
 
-  if (!summary) return null;
-
-  const inCount = rosterEntries.filter((e) => e.status === 'IN').length;
-  const outCount = rosterEntries.filter((e) => e.status === 'OUT').length;
-  const t3Count = rosterEntries.filter((e) => e.t3 > 0).length;
-  const t5Count = rosterEntries.filter((e) => e.t5 > 0).length;
-  const cnCount = rosterEntries.filter((e) => e.cn > 0).length;
+  const t3Count = activeMembers.filter((m) => m.t3 > 0).length;
+  const t5Count = activeMembers.filter((m) => m.t5 > 0).length;
+  const cnCount = activeMembers.filter((m) => m.cn > 0).length;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-900">Thành Viên & In/Out Theo Quý</h2>
-          <p className="text-sm text-slate-500">
-            Theo dõi trạng thái tham gia theo quý và các buổi đăng ký cố định (T3, T5, CN ×1.5).
+          <h2 className="text-2xl font-extrabold text-[#0d223b]">
+            Thành Viên CLB {currentQuarter ? `(${currentQuarter.quarter})` : ''}
+          </h2>
+          <p className="text-sm text-slate-600">
+            Hiển thị {activeMembers.length} thành viên đang hoạt động (active) trong quý hiện tại
+            theo lịch đăng ký T3, T5, CN (×1,5).
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {quarters.map((q) => (
-            <button
-              key={q.quarter}
-              type="button"
-              onClick={() => onSelectQuarter(q.quarter)}
-              className={`rounded-xl px-3.5 py-2 text-sm font-bold transition ${
-                q.quarter === summary.quarter
-                  ? 'bg-[#0b1f3a] text-lime-300 shadow-sm'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              {q.quarter}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -83,9 +71,7 @@ export function MembersSection({
       <div className="flex flex-wrap items-center gap-2">
         {(
           [
-            ['ALL', `Tất cả (${rosterEntries.length})`],
-            ['IN', `Đang IN (${inCount})`],
-            ['OUT', `Đang OUT (${outCount})`],
+            ['ALL', `Tất cả (${activeMembers.length})`],
             ['T3', `Thứ 3 (${t3Count})`],
             ['T5', `Thứ 5 (${t5Count})`],
             ['CN', `Chủ Nhật (${cnCount})`],
@@ -94,10 +80,11 @@ export function MembersSection({
           <button
             key={key}
             type="button"
+            aria-pressed={filter === key}
             onClick={() => setFilter(key)}
             className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
               filter === key
-                ? 'bg-blue-700 text-white shadow-xs'
+                ? 'bg-[#0d223b] text-white shadow-xs'
                 : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -106,41 +93,28 @@ export function MembersSection({
         ))}
       </div>
 
-      {/* Member Cards Grid */}
+      {/* Active Member Cards Grid */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((entry, idx) => (
+        {filtered.map((member) => (
           <div
-            key={`${entry.quarter}-${entry.memberName}-${idx}`}
-            className={`rounded-2xl border bg-white p-4 shadow-sm transition ${
-              entry.status === 'IN' ? 'border-slate-200' : 'border-slate-200/80 opacity-75'
-            }`}
+            key={member.id}
+            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-slate-300"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3">
-                <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-extrabold ${
-                    entry.status === 'IN'
-                      ? 'bg-[#0b1f3a] text-lime-300'
-                      : 'bg-slate-200 text-slate-600'
-                  }`}
-                >
-                  {entry.memberName.slice(0, 2).toUpperCase()}
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0d223b] text-sm font-extrabold text-white">
+                  {member.name.slice(0, 2).toUpperCase()}
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900">{entry.memberName}</h3>
+                  <h3 className="font-bold text-[#0d223b]">{member.name}</h3>
                   <div className="text-xs text-slate-500">
-                    Hệ số buổi: <span className="font-semibold text-slate-700">{entry.weight}</span>
+                    Hệ số buổi:{' '}
+                    <span className="font-semibold text-slate-700">{member.weight}</span>
                   </div>
                 </div>
               </div>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                  entry.status === 'IN'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-slate-100 text-slate-500'
-                }`}
-              >
-                {entry.status}
+              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                Active
               </span>
             </div>
 
@@ -148,39 +122,45 @@ export function MembersSection({
             <div className="mt-3 flex flex-wrap gap-1.5">
               <span
                 className={`rounded-md px-2 py-0.5 text-xs font-bold ${
-                  entry.t3 > 0 ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-400'
+                  member.t3 > 0 ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-400'
                 }`}
               >
                 T3 (20-22h)
               </span>
               <span
                 className={`rounded-md px-2 py-0.5 text-xs font-bold ${
-                  entry.t5 > 0 ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-400'
+                  member.t5 > 0 ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-400'
                 }`}
               >
                 T5 (20-22h)
               </span>
               <span
                 className={`rounded-md px-2 py-0.5 text-xs font-bold ${
-                  entry.cn > 0 ? 'bg-lime-200 text-slate-900' : 'bg-slate-100 text-slate-400'
+                  member.cn > 0 ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-400'
                 }`}
               >
                 CN (19-22h)
               </span>
             </div>
 
-            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
-              <span className="text-slate-500">Đã đóng {summary.quarter}</span>
-              <span className="font-bold text-slate-900">{formatVnd(entry.paidVnd)}</span>
-            </div>
+            {currentQuarter && (
+              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
+                <span className="text-slate-500">Đã đóng {currentQuarter.quarter}</span>
+                <span className="font-bold text-slate-900">{formatVnd(member.paidVnd)}</span>
+              </div>
+            )}
 
-            {(entry.debtVnd > 0 || entry.note) && (
+            {member.debtVnd > 0 ? (
               <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700">
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                <span>
-                  {entry.note || `Còn thiếu ${formatVnd(entry.debtVnd)}`}
-                </span>
+                <span>Còn thiếu {formatVnd(member.debtVnd)}</span>
               </div>
+            ) : (
+              member.note && (
+                <div className="mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
+                  {member.note}
+                </div>
+              )
             )}
           </div>
         ))}

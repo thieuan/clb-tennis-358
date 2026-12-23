@@ -33,6 +33,14 @@ describe('CLB Tennis 358 App', () => {
     expect(screen.getByText(/Hiển thị 9 thành viên tham gia \(IN\)/i)).toBeInTheDocument();
     expect(screen.queryByText('Hoành')).not.toBeInTheDocument();
 
+    // Navigate to Thành viên tab: shows only active members (16) for current quarter (2026 Q4)
+    fireEvent.click(screen.getAllByRole('button', { name: /Thành viên/i })[0]);
+    expect(screen.getByText(/Thành Viên CLB \(2026 Q4\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Hiển thị 16 thành viên đang hoạt động/i)).toBeInTheDocument();
+    expect(screen.getByText('Tạ Minh Hà')).toBeInTheDocument();
+    expect(screen.queryByText('Đức')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hoành')).not.toBeInTheDocument();
+
     // Navigate to Điểm danh tab and submit attendance locally
     fireEvent.click(screen.getAllByRole('button', { name: /Điểm danh/i })[0]);
     const select = screen.getByLabelText(/Chọn tên của bạn/i);
