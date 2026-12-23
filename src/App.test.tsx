@@ -26,10 +26,12 @@ describe('CLB Tennis 358 App', () => {
     fireEvent.click(screen.getAllByRole('button', { name: '2026 Q2' })[0]);
     expect(screen.getByText(/Chưa có ảnh hóa đơn đính kèm cho 2026 Q2/i)).toBeInTheDocument();
 
-    // Navigate to Quỹ CLB tab: verifies exact 2026 Q2 Excel balance +965.000 ₫
+    // Navigate to Quỹ CLB tab: verifies exact 2026 Q2 Excel balance +965.000 ₫ and IN-only members
     fireEvent.click(screen.getAllByRole('button', { name: /Quỹ CLB/i })[0]);
     expect(screen.getByText(/Sổ Quỹ CLB Theo Quý/i)).toBeInTheDocument();
     expect(screen.getByText(/965\.000 ₫/)).toBeInTheDocument();
+    expect(screen.getByText(/Hiển thị 9 thành viên tham gia \(IN\)/i)).toBeInTheDocument();
+    expect(screen.queryByText('Hoành')).not.toBeInTheDocument();
 
     // Navigate to Điểm danh tab and submit attendance locally
     fireEvent.click(screen.getAllByRole('button', { name: /Điểm danh/i })[0]);

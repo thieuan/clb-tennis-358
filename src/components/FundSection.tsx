@@ -10,7 +10,7 @@ interface FundSectionProps {
   onOpenExpenses: () => void;
 }
 
-type FundFilter = 'ALL' | 'PAID' | 'DEBT' | 'OUT';
+type FundFilter = 'ALL' | 'PAID' | 'DEBT';
 
 export function FundSection({
   quarters,
@@ -26,10 +26,14 @@ export function FundSection({
     [quarters, selectedQuarter],
   );
 
+  const activeEntries = useMemo(
+    () => (summary ? summary.entries.filter((e) => e.status === 'IN') : []),
+    [summary],
+  );
+
   const filteredEntries = useMemo(() => {
-    if (!summary) return [];
     const term = search.trim().toLowerCase();
-    return summary.entries.filter((e) => {
+    return activeEntries.filter((e) => {
       if (
         term &&
         !e.memberName.toLowerCase().includes(term) &&
@@ -39,10 +43,9 @@ export function FundSection({
       }
       if (filter === 'PAID') return e.paidVnd > 0;
       if (filter === 'DEBT') return e.debtVnd > 0 || e.note.toLowerCase().includes('nợ');
-      if (filter === 'OUT') return e.status === 'OUT';
       return true;
     });
-  }, [summary, search, filter]);
+  }, [activeEntries, search, filter]);
 
   if (!summary) {
     return (
@@ -155,12 +158,20 @@ export function FundSection({
       {/* Member Contributions Table */}
       <div className="rounded-2xl border border-slate-200 bg-white">
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="font-bold text-[#0d223b]">Chi tiết đóng quỹ ({summary.quarter})</h3>
+          <div>
+            <h3 className="font-bold text-[#0d223b]">
+              Chi tiết đóng quỹ ({summary.quarter})
+            </h3>
+            <p className="text-xs text-slate-500">
+              Hiển thị {activeEntries.length} thành viên tham gia (IN) trong quý này.
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1 sm:w-48 sm:flex-none">
               <Search className="pointer-events-none absolute top-2.5 left-2.5 h-4 w-4 text-slate-400" />
               <input
                 type="text"
+                aria-label="Tìm thành viên đóng quỹ"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Tìm tên..."
@@ -172,13 +183,13 @@ export function FundSection({
                 [
                   ['ALL', 'Tất cả'],
                   ['PAID', 'Đã đóng'],
-                  ['DEBT', 'Còn nợ'],
-                  ['OUT', 'OUT'],
+                  ['DEBT', 'Còn thiếu'],
                 ] as const
               ).map(([key, label]) => (
                 <button
                   key={key}
                   type="button"
+                  aria-pressed={filter === key}
                   onClick={() => setFilter(key)}
                   className={`rounded-md px-2.5 py-1 transition ${
                     filter === key
