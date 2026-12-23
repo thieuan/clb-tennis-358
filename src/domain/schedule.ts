@@ -44,8 +44,7 @@ export const CLUB_INFO = {
   name: 'CLB Tennis 358',
   courtName: 'Sân HVCT Hà Đông',
   courtAddress: 'Học viện Chính trị, 124 Ngô Quyền, Quang Trung, Hà Đông, Hà Nội',
-  googleMapsUrl:
-    'https://www.google.com/maps/search/?api=1&query=Hoc+vien+Chinh+tri+124+Ngo+Quyen+Ha+Dong+Ha+Noi',
+  googleMapsUrl: 'https://maps.app.goo.gl/Qot8pq1bNktmh6Bd6',
 };
 
 function toVietnamDateParts(date: Date): { year: number; month: number; day: number; weekday: number } {

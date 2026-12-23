@@ -228,6 +228,12 @@ export const CLUB_PHOTOS: GalleryPhoto[] = [
     caption: 'Không khí tràn đầy năng lượng trước giờ bóng lăn',
   },
   {
+    id: 'court-hvct-indoor',
+    src: '/gallery/court-hvct-indoor.jpg',
+    title: 'Sân trong nhà có mái che HVCT Hà Đông',
+    caption: 'Sân trong nhà mái che cao, đèn sáng chuẩn — bất kể nắng mưa, gió rét đều hoạt động',
+  },
+  {
     id: 'club-01',
     src: '/gallery/club-01.jpg',
     title: 'Giao lưu sau giờ bóng',

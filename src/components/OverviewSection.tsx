@@ -108,9 +108,10 @@ export function OverviewSection({
           </div>
           <div className="space-y-6 lg:col-span-7">
             <p className="text-base leading-relaxed text-[#474f50] sm:text-lg">
-              CLB Tennis 358 quy tụ {members.length} thành viên sinh hoạt bền bỉ tại cụm sân cứng
-              Học viện Chính trị Hà Đông. Lịch chơi giữ cố định quanh năm, chia cặp cân sức để ai ra
-              sân cũng có trận hay, và công khai minh bạch toàn bộ quỹ quý trên Google Sheets.
+              CLB Tennis 358 quy tụ {members.length} thành viên sinh hoạt bền bỉ tại cụm sân trong
+              nhà có mái che Học viện Chính trị Hà Đông — bất kể nắng mưa, gió rét đều duy trì lịch
+              chơi cố định quanh năm, chia cặp cân sức và công khai minh bạch toàn bộ quỹ quý trên
+              Google Sheets.
             </p>
             <div className="grid grid-cols-3 gap-6 border-t border-[#172122]/15 pt-6">
               <div>
@@ -173,11 +174,12 @@ export function OverviewSection({
         <section className="grid grid-cols-1 items-center gap-8 border-t border-[#172122]/15 pt-12 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-6">
             <h2 className="font-display text-3xl uppercase text-[#0f1e0f] sm:text-4xl">
-              {CLUB_INFO.courtName}
+              {CLUB_INFO.courtName} — Sân Trong Nhà
             </h2>
             <p className="text-base leading-relaxed text-[#474f50]">
-              Cụm sân cứng ngoài trời có đèn chiếu sáng buổi tối, thoáng rộng, chỗ để xe thuận
-              tiện. CLB thuê cố định Sân 4 tối Thứ 3 và Sân 3 tối Thứ 5 &amp; Chủ Nhật.
+              Cụm sân trong nhà có mái che cao, hệ thống đèn chiếu sáng buổi tối sắc nét và quạt
+              thoáng mát — bất kể nắng mưa, gió rét CLB đều hoạt động đều đặn. Thuê cố định Sân 4
+              tối Thứ 3 và Sân 3 tối Thứ 5 &amp; Chủ Nhật.
             </p>
             <div className="flex items-start gap-2 text-sm font-medium text-[#172122]">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#2b5bd7]" />
@@ -214,12 +216,12 @@ export function OverviewSection({
                 onClick={() => setLightboxIndex(1)}
                 className="group block w-full overflow-hidden rounded-2xl bg-slate-200 text-left"
               >
-                <img
-                  src={photos[1].src}
-                  alt={photos[1].title}
-                  loading="lazy"
-                  className="aspect-[16/10] w-full object-cover transition duration-500 group-hover:scale-[1.02]"
-                />
+                  <img
+                    src={photos[1].src}
+                    alt={photos[1].title}
+                    loading="lazy"
+                    className="aspect-[16/10] w-full object-cover object-[50%_62%] transition duration-500 group-hover:scale-[1.02]"
+                  />
               </button>
             )}
           </div>
@@ -235,7 +237,7 @@ export function OverviewSection({
               <p className="text-sm text-[#474f50]">Bấm vào ảnh để xem rõ toàn màn hình</p>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {photos.slice(2).map((photo, idx) => (
                 <button
                   key={photo.id}
@@ -243,7 +245,7 @@ export function OverviewSection({
                   onClick={() => setLightboxIndex(idx + 2)}
                   className="group overflow-hidden rounded-2xl border border-[#172122]/10 bg-white text-left transition hover:border-[#5988f3]"
                 >
-                  <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100">
+                  <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100">
                     <img
                       src={photo.src}
                       alt={photo.title}
