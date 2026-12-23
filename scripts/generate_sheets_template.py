@@ -103,10 +103,15 @@ Q4_SCHEDULE = {
 }
 
 EXPENSES_DATA = [
+    ("2027 Q1", "Chi Tiền Sân HVCT", 28100000, "Dự chi theo HĐ Q1/2027 (30.5tr - 2.4tr nghỉ Tết)"),
+    ("2027 Q1", "Chi Tiền Nước T0", 1741000, "Dự chi theo tháng gần nhất (Q4 T1)"),
+    ("2027 Q1", "Chi Tiền Nước T1", 1741000, "Dự chi theo tháng gần nhất (Q4 T1)"),
+    ("2027 Q1", "Chi Tiền Nước T2", 1741000, "Dự chi theo tháng gần nhất (Q4 T1)"),
+    ("2027 Q1", "Bóng", 3450000, "Dự chi theo Q3/Q4"),
     ("2026 Q4", "Chi Tiền Sân HVCT", 30900000, "Hóa đơn sân Quý 4/2026"),
     ("2026 Q4", "Chi Tiền Nước T0", 1845000, "Tháng đầu quý"),
     ("2026 Q4", "Chi Tiền Nước T1", 1741000, "Tháng giữa quý"),
-    ("2026 Q4", "Chi Tiền Nước T2", 0, "Chưa phát sinh / chờ chốt"),
+    ("2026 Q4", "Chi Tiền Nước T2", 0, "Chưa chi (dự chi bổ sung = 1.741.000 đ ở Dashboard)"),
     ("2026 Q4", "Bóng", 3450000, ""),
     ("2026 Q3", "Chi Tiền Sân HVCT", 27800000, "Hóa đơn sân Quý 3/2026"),
     ("2026 Q3", "Chi Tiền Nước T0", 1943000, "Tháng đầu quý"),
@@ -390,12 +395,16 @@ def build_dashboard(ws):
     ws.row_dimensions[20].height = 26
 
     # Left Input Block (B21:E25) & Right Calculated Block (G21:K25)
+    # Missing water in current quarter (if T1 or T2 = 0, estimate using latest non-zero of T0/T1/T2)
+    latest_water_formula = "IF(J15>0,J15,IF(J14>0,J14,J13))"
+    missing_water_q_formula = f"IF(J14=0,J13,0)+IF(J15=0,{latest_water_formula},0)"
+
     planner_inputs = [
-        (21, "Quý sắp tới", "2027 Q1", "@", "Điền tên quý chuẩn bị thu"),
-        (22, "Tiền sân chủ sân báo", 30900000, VND_FMT, "Nhập số tiền từ hóa đơn chủ sân"),
-        (23, "Dự kiến tiền nước (3 tháng)", 5500000, VND_FMT, "~1.8tr / tháng × 3 tháng"),
-        (24, "Dự kiến bóng & chi khác", 3500000, VND_FMT, "Bóng + chi phát sinh"),
-        (25, "Bù âm / Trừ dư quý trước", "=-F13", VND_FMT, "Tự lấy từ Tồn 2026 Q4 (gõ 0 nếu không bù)"),
+        (21, "Quý sắp tới", "2027 Q1", "@", "Theo hóa đơn lịch dự kiến Q1/2027"),
+        (22, "Tiền sân chủ sân báo", 28100000, VND_FMT, "30.5tr - 2.4tr giảm trừ nghỉ Tết (28, M2, M4)"),
+        (23, "Dự kiến tiền nước (3 tháng)", f"=3*({latest_water_formula})", VND_FMT, "3 × tháng gần nhất (1.741k × 3 = 5.223k)"),
+        (24, "Dự kiến bóng & chi khác", "=J16", VND_FMT, "Bằng chi bóng quý hiện tại (3.450k)"),
+        (25, "Bù âm Q4 + nước chưa chi Q4", f"=-(F13-({missing_water_q_formula}))", VND_FMT, "Tồn Q4 (-2.650k) + dự chi nước T2 (-1.741k)"),
     ]
     for r, label, val, num_fmt, hint in planner_inputs:
         ws.row_dimensions[r].height = 22

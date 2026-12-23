@@ -203,8 +203,14 @@ export const SEED_EXPENSES: ExpenseItem[] = [
   { quarter: '2026 Q4', category: 'Chi Tiền Sân HVCT', amountVnd: 30_900_000, note: '' },
   { quarter: '2026 Q4', category: 'Chi Tiền Nước T0', amountVnd: 1_845_000, note: 'Tháng đầu quý' },
   { quarter: '2026 Q4', category: 'Chi Tiền Nước T1', amountVnd: 1_741_000, note: 'Tháng giữa quý' },
-  { quarter: '2026 Q4', category: 'Chi Tiền Nước T2', amountVnd: 0, note: 'Chưa phát sinh / chờ chốt' },
+  { quarter: '2026 Q4', category: 'Chi Tiền Nước T2', amountVnd: 0, note: 'Chưa chi (dự chi 1.741.000 ₫ theo T1)' },
   { quarter: '2026 Q4', category: 'Bóng', amountVnd: 3_450_000, note: '' },
+
+  { quarter: '2027 Q1', category: 'Chi Tiền Sân HVCT', amountVnd: 28_100_000, note: 'Dự chi theo HĐ Q1/2027 (30,5tr - 2,4tr nghỉ Tết)' },
+  { quarter: '2027 Q1', category: 'Chi Tiền Nước T0', amountVnd: 1_741_000, note: 'Dự chi theo tháng gần nhất (Q4 T1)' },
+  { quarter: '2027 Q1', category: 'Chi Tiền Nước T1', amountVnd: 1_741_000, note: 'Dự chi theo tháng gần nhất (Q4 T1)' },
+  { quarter: '2027 Q1', category: 'Chi Tiền Nước T2', amountVnd: 1_741_000, note: 'Dự chi theo tháng gần nhất (Q4 T1)' },
+  { quarter: '2027 Q1', category: 'Bóng', amountVnd: 3_450_000, note: 'Dự chi theo Q3/Q4' },
 ];
 
 export const SEED_DATASET: ClubDataset = {
@@ -257,5 +263,13 @@ export const QUARTER_INVOICES: QuarterInvoice[] = [
     amountVnd: 30_900_000,
     src: '/gallery/club-05.jpg',
     note: 'Tháng 10, 11, 12/2026 • Đã trừ hỗ trợ buổi mưa quý trước (1.000k)',
+  },
+  {
+    id: 'inv-2027-q1-court',
+    quarter: '2027 Q1',
+    title: 'Hóa đơn dự kiến tiền sân HVCT — Quý 1/2027',
+    amountVnd: 28_100_000,
+    src: '/gallery/invoice-2027-q1.jpg',
+    note: 'Tháng 1, 2, 3/2027 • 30,5tr trừ 2,4tr nghỉ Tết (28 Tết, M2 Tết, M4 Tết)',
   },
 ];

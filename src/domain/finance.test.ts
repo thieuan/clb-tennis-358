@@ -38,11 +38,11 @@ describe('finance domain engine', () => {
     expect(list.sort(compareQuarters)).toEqual(['2026 Q2', '2026 Q3', '2026 Q4', '2027 Q1']);
   });
 
-  it('matches exact Excel balances for 2026 Q2, Q3, Q4 with automatic carry-over', () => {
+  it('matches exact Excel balances for 2026 Q2, Q3, Q4 and 2027 Q1 projection', () => {
     const summaries = summarizeQuarters(SEED_FUND_ENTRIES, SEED_EXPENSES);
-    expect(summaries).toHaveLength(3);
+    expect(summaries).toHaveLength(4);
 
-    const [q2, q3, q4] = summaries;
+    const [q2, q3, q4, q1Next] = summaries;
 
     // 2026 Q2
     expect(q2.quarter).toBe('2026 Q2');
@@ -65,6 +65,10 @@ describe('finance domain engine', () => {
     expect(q4.totalExpensesVnd).toBe(37_936_000);
     expect(q4.closingBalanceVnd).toBe(-2_650_000);
     expect(q4.totalWeight).toBe(24.5);
+
+    // 2027 Q1 projected expenses (28.1M court + 3*1.741M water + 3.45M balls = 36,773,000)
+    expect(q1Next.quarter).toBe('2027 Q1');
+    expect(q1Next.totalExpensesVnd).toBe(36_773_000);
   });
 
   it('merges Hà em into Tạ Minh Hà (18 members total) with accurate Q4 payment & schedule', () => {

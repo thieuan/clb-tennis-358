@@ -90,7 +90,10 @@ export default function App() {
     [],
   );
 
-  const latestQuarter = quarters[quarters.length - 1] ?? null;
+  const latestQuarter = useMemo(() => {
+    const withMembers = quarters.filter((q) => q.activeMembersCount > 0);
+    return withMembers[withMembers.length - 1] ?? quarters[quarters.length - 1] ?? null;
+  }, [quarters]);
 
   const sourceBadge =
     source.mode === 'live'
