@@ -1,11 +1,37 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  loadClubData,
   parseAttendanceRows,
   parseCsv,
   parseFundRows,
   submitAttendance,
   upsertAttendanceList,
 } from './sheetsClient';
+
+function createLocalStorage(): Storage {
+  const values = new Map<string, string>();
+  return {
+    get length() {
+      return values.size;
+    },
+    clear: () => values.clear(),
+    getItem: (key) => values.get(key) ?? null,
+    key: (index) => Array.from(values.keys())[index] ?? null,
+    removeItem: (key) => values.delete(key),
+    setItem: (key, value) => values.set(key, String(value)),
+  } as Storage;
+}
+
+beforeEach(() => {
+  vi.stubGlobal('localStorage', createLocalStorage());
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe('sheetsClient CSV parsing and attendance upsert', () => {
   it('parses RFC 4180 CSV with quoted commas and BOM', () => {
@@ -91,21 +117,69 @@ describe('sheetsClient CSV parsing and attendance upsert', () => {
     fetchSpy.mockRestore();
   });
 
-  it('preserves multiple attendance records in localStorage across sequential calls', async () => {
-    localStorage.clear();
-    await submitAttendance(
+  it('stores only the next session locally and clears it when the Vietnam date changes', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-21T10:00:00.000Z'));
+
+    const first = await submitAttendance(
       { sessionDate: '2026-12-22', sessionSlot: 'T3', memberName: 'An', status: 'IN' },
       [],
       '',
     );
     const second = await submitAttendance(
-      { sessionDate: '2026-12-24', sessionSlot: 'T5', memberName: 'An', status: 'OUT' },
-      [],
+      { sessionDate: '2026-12-22', sessionSlot: 'T3', memberName: 'Bình', status: 'OUT' },
+      first.updated,
+      '',
+    );
+    await submitAttendance(
+      { sessionDate: '2026-12-24', sessionSlot: 'T5', memberName: 'Chi', status: 'IN' },
+      second.updated,
       '',
     );
 
-    expect(second.updated).toHaveLength(2);
-    const stored = JSON.parse(localStorage.getItem('clb358_local_attendance_v1') || '[]');
-    expect(stored).toHaveLength(2);
+    const snapshot = JSON.parse(
+      localStorage.getItem('clb358_local_attendance_v1') || 'null',
+    ) as { sessionDate: string; sessionSlot: string; records: unknown[] };
+    expect(snapshot.sessionDate).toBe('2026-12-22');
+    expect(snapshot.sessionSlot).toBe('T3');
+    expect(snapshot.records).toHaveLength(2);
+    expect((await loadClubData()).dataset.attendance.map((record) => record.memberName)).toEqual([
+      'An',
+      'Bình',
+    ]);
+
+    vi.setSystemTime(new Date('2026-12-22T17:00:00.000Z'));
+    expect((await loadClubData()).dataset.attendance).toEqual([]);
+    expect(localStorage.getItem('clb358_local_attendance_v1')).toBeNull();
+  });
+
+  it('merges local next-session attendance with read-only Google Sheets data', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-21T10:00:00.000Z'));
+    vi.stubEnv('VITE_GOOGLE_SHEET_ID', 'test-sheet-id');
+
+    await submitAttendance(
+      { sessionDate: '2026-12-22', sessionSlot: 'T3', memberName: 'An', status: 'IN' },
+      [],
+      '',
+    );
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('Quarterly_Fund')) {
+        return new Response(
+          'quarter,member_name,status,t3,t5,cn,weight,expected_vnd,paid_vnd,debt_vnd,note\n2026 Q4,An,IN,1,0,0,1,0,0,0,',
+        );
+      }
+      if (url.includes('Expenses')) {
+        return new Response('quarter,category,amount_vnd,note');
+      }
+      return new Response('session_date,session_slot,member_name,status,updated_at');
+    });
+
+    const result = await loadClubData();
+    expect(result.source.mode).toBe('live');
+    expect(result.source.attendanceLive).toBe(false);
+    expect(result.dataset.attendance).toHaveLength(1);
+    expect(result.dataset.attendance[0].memberName).toBe('An');
   });
 });

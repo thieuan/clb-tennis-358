@@ -89,6 +89,11 @@ export function AttendanceSection({
               ? 'bg-emerald-100 text-emerald-800'
               : 'bg-amber-100 text-amber-800'
           }`}
+          title={
+            attendanceLive
+              ? 'Dữ liệu được đồng bộ lên Google Sheets.'
+              : 'Dữ liệu buổi kế tiếp được lưu trên trình duyệt này và tự xóa khi sang ngày mới.'
+          }
         >
           {attendanceLive ? (
             <>
@@ -98,7 +103,7 @@ export function AttendanceSection({
           ) : (
             <>
               <CloudOff className="h-3.5 w-3.5" />
-              Chế độ lưu trình duyệt (chưa gắn Apps Script)
+              Lưu trình duyệt · buổi kế tiếp
             </>
           )}
         </div>
