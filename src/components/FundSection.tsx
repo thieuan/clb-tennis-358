@@ -212,7 +212,6 @@ export function FundSection({
             <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
               <tr>
                 <th className="px-4 py-3">Thành viên</th>
-                <th className="px-3 py-3 text-center">Trạng thái</th>
                 <th className="px-3 py-3 text-right">Hệ số</th>
                 <th className="px-3 py-3 text-right">Mức đóng</th>
                 <th className="px-4 py-3 text-right">Đã đóng</th>
@@ -234,17 +233,6 @@ export function FundSection({
                           {entry.note}
                         </div>
                       )}
-                    </td>
-                    <td className="px-3 py-3 text-center">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                          entry.status === 'IN'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {entry.status}
-                      </span>
                     </td>
                     <td className="px-3 py-3 text-right font-mono text-xs text-slate-600">
                       {entry.weight > 0 ? entry.weight : '—'}
@@ -271,7 +259,7 @@ export function FundSection({
               })}
               {filteredEntries.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
+                  <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
                     Không tìm thấy thành viên phù hợp.
                   </td>
                 </tr>
