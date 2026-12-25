@@ -111,6 +111,8 @@ export function FundSection({
     null,
   );
 
+  const quartersDesc = useMemo(() => [...quarters].reverse(), [quarters]);
+
   const summary = useMemo(
     () => quarters.find((q) => q.quarter === selectedQuarter) ?? quarters[quarters.length - 1],
     [quarters, selectedQuarter],
@@ -189,7 +191,7 @@ export function FundSection({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {quarters.map((q) => {
+          {quartersDesc.map((q) => {
             const active = q.quarter === summary.quarter;
             return (
               <button

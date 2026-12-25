@@ -10,6 +10,26 @@ describe('FundSection image export', () => {
     vi.unstubAllGlobals();
   });
 
+  it('shows quarter tabs from newest to oldest', () => {
+    const quarters = summarizeQuarters(SEED_DATASET.fundEntries, SEED_DATASET.expenses);
+
+    render(
+      <FundSection
+        quarters={quarters}
+        selectedQuarter="2027 Q1"
+        onSelectQuarter={vi.fn()}
+        onOpenExpenses={vi.fn()}
+      />,
+    );
+
+    const quarterButtons = screen
+      .getAllByRole('button')
+      .map((button) => button.textContent?.trim())
+      .filter((text): text is string => /^202\d Q[1-4]$/.test(text ?? ''));
+
+    expect(quarterButtons).toEqual(['2027 Q1', '2026 Q4', '2026 Q3', '2026 Q2']);
+  });
+
   it('downloads the currently displayed fund list as a PNG', async () => {
     const fillText = vi.fn();
     const context = {
