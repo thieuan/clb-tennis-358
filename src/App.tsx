@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { MouseEvent } from 'react';
 import {
   CalendarCheck,
   Database,
@@ -30,7 +31,10 @@ const NAV_ITEMS: Array<{ key: TabKey; label: string; icon: typeof Home }> = [
 ];
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<TabKey>('overview');
+  const [activeTab, setActiveTab] = useState<TabKey>(() => {
+    const hash = window.location.hash.slice(1);
+    return NAV_ITEMS.find(({ key }) => key === hash)?.key ?? 'overview';
+  });
   const [dataset, setDataset] = useState<ClubDataset>(SEED_DATASET);
   const [source, setSource] = useState<DataSourceState>({
     mode: 'local',
@@ -40,6 +44,48 @@ export default function App() {
     attendanceLive: false,
   });
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const navigateToTab = useCallback((tab: TabKey) => {
+    const nextHash = `#${tab}`;
+    if (window.location.hash !== nextHash) {
+      window.history.pushState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}${nextHash}`,
+      );
+    }
+    setActiveTab(tab);
+  }, []);
+
+  const handleTabLinkClick = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>, tab: TabKey) => {
+      if (
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      event.preventDefault();
+      navigateToTab(tab);
+    },
+    [navigateToTab],
+  );
+
+  useEffect(() => {
+    const syncTabFromUrl = () => {
+      const hash = window.location.hash.slice(1);
+      setActiveTab(NAV_ITEMS.find(({ key }) => key === hash)?.key ?? 'overview');
+    };
+    window.addEventListener('popstate', syncTabFromUrl);
+    window.addEventListener('hashchange', syncTabFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncTabFromUrl);
+      window.removeEventListener('hashchange', syncTabFromUrl);
+    };
+  }, []);
 
   const quarters = useMemo(
     () => summarizeQuarters(dataset.fundEntries, dataset.expenses),
@@ -117,9 +163,9 @@ export default function App() {
       {/* Championship Evergreen Header */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0f1e0f]/95 text-[#ecf5f6] backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <button
-            type="button"
-            onClick={() => setActiveTab('overview')}
+          <a
+            href="#overview"
+            onClick={(event) => handleTabLinkClick(event, 'overview')}
             className="flex items-baseline gap-2.5 text-left"
           >
             <span className="font-display text-2xl tracking-wide text-[#ecf5f6]">
@@ -128,18 +174,18 @@ export default function App() {
             <span className="hidden text-xs font-medium text-[#ecf5f6]/65 sm:inline">
               {CLUB_INFO.courtName}
             </span>
-          </button>
+          </a>
 
           {/* Desktop Navigation — clean 16px links */}
           <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 md:flex">
             {NAV_ITEMS.map(({ key, label }) => {
               const active = activeTab === key;
               return (
-                <button
+                <a
                   key={key}
-                  type="button"
+                  href={`#${key}`}
                   aria-current={active ? 'page' : undefined}
-                  onClick={() => setActiveTab(key)}
+                  onClick={(event) => handleTabLinkClick(event, key)}
                   className={`rounded-lg px-3.5 py-2 text-[15px] font-medium transition ${
                     active
                       ? 'bg-[#5988f3] text-[#0f1e0f] font-semibold'
@@ -147,7 +193,7 @@ export default function App() {
                   }`}
                 >
                   {label}
-                </button>
+                </a>
               );
             })}
           </nav>
@@ -196,7 +242,7 @@ export default function App() {
             attendance={dataset.attendance}
             photos={CLUB_PHOTOS}
             source={source}
-            onNavigate={(tab) => setActiveTab(tab)}
+            onNavigate={navigateToTab}
           />
         )}
 
@@ -205,7 +251,7 @@ export default function App() {
             quarters={quarters}
             selectedQuarter={selectedQuarter}
             onSelectQuarter={handleSelectQuarter}
-            onOpenExpenses={() => setActiveTab('expenses')}
+            onOpenExpenses={() => navigateToTab('expenses')}
           />
         )}
 
@@ -242,18 +288,18 @@ export default function App() {
           {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
             const active = activeTab === key;
             return (
-              <button
+              <a
                 key={key}
-                type="button"
+                href={`#${key}`}
                 aria-current={active ? 'page' : undefined}
-                onClick={() => setActiveTab(key)}
+                onClick={(event) => handleTabLinkClick(event, key)}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-semibold transition ${
                   active ? 'text-[#0f1e0f]' : 'text-[#474f50]/65'
                 }`}
               >
                 <Icon className={`h-5 w-5 ${active ? 'text-[#2b5bd7]' : 'text-[#474f50]/60'}`} />
                 <span>{label}</span>
-              </button>
+              </a>
             );
           })}
         </div>
