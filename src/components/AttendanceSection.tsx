@@ -77,10 +77,10 @@ export function AttendanceSection({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="font-display text-3xl uppercase text-[#0f1e0f] sm:text-4xl">
-            Điểm Danh Buổi Chơi Tuần Này
+            Điểm Danh Buổi Sắp Tới
           </h2>
           <p className="mt-1 text-sm text-[#474f50]">
-            Báo quân số nhanh cho buổi T3, T5, CN để anh em chủ động chia cặp (không ảnh hưởng quỹ quý).
+            Chọn trạng thái cho buổi chơi kế tiếp và xem danh sách thành viên tham gia.
           </p>
         </div>
         <div
@@ -149,15 +149,14 @@ export function AttendanceSection({
         )}
       </div>
 
-      {/* Upcoming 3 Sessions */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {sessions.map((session) => {
+      {/* Next Session */}
+      <div className="grid max-w-3xl grid-cols-1 gap-4">
+        {sessions.slice(0, 1).map((session) => {
           const key = `${session.date}-${session.slot}`;
           const sessionRecords = attendance.filter(
             (a) => a.sessionDate === session.date && a.sessionSlot === session.slot,
           );
           const going = sessionRecords.filter((a) => a.status === 'IN');
-          const busy = sessionRecords.filter((a) => a.status === 'OUT');
           const myRecord = selectedMember
             ? sessionRecords.find((a) => a.memberName === selectedMember)
             : undefined;
@@ -244,29 +243,16 @@ export function AttendanceSection({
                     )}
                   </div>
 
-                  {busy.length > 0 && (
-                    <div>
-                      <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500">
-                        <span>Báo bận</span>
-                        <span>{busy.length}</span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {busy.map((r) => (
-                          <span
-                            key={r.memberName}
-                            className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-500 line-through"
-                          >
-                            {r.memberName}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
               </div>
             </div>
           );
         })}
+        {sessions.length === 0 && (
+          <p className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">
+            Hiện chưa có buổi chơi sắp tới.
+          </p>
+        )}
       </div>
     </div>
   );

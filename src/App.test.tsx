@@ -44,6 +44,8 @@ describe('CLB Tennis 358 App', () => {
 
     // Navigate to Điểm danh tab and submit attendance locally
     fireEvent.click(screen.getAllByRole('link', { name: /Điểm danh/i })[0]);
+    expect(screen.getByRole('heading', { name: /Điểm Danh Buổi Sắp Tới/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Đi đánh/i })).toHaveLength(1);
     const select = screen.getByLabelText(/Chọn tên của bạn/i);
     fireEvent.change(select, { target: { value: 'An' } });
     const goingButtons = screen.getAllByRole('button', { name: /Đi đánh/i });
