@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, ArrowRightLeft, Receipt, Search, Wallet } from 'lucide-react';
+import { AlertCircle, ArrowRightLeft, Download, Receipt, Search, Wallet } from 'lucide-react';
 import { formatVnd } from '../domain/finance';
-import type { QuarterSummary } from '../domain/types';
+import type { QuarterFundEntry, QuarterSummary } from '../domain/types';
 
 interface FundSectionProps {
   quarters: QuarterSummary[];
@@ -12,6 +12,150 @@ interface FundSectionProps {
 
 type FundFilter = 'ALL' | 'PAID' | 'DEBT';
 
+const IMAGE_WIDTH = 1400;
+const IMAGE_MARGIN = 48;
+const IMAGE_COLUMNS = [
+  { title: 'Thành viên', width: 520, align: 'left' as const },
+  { title: 'Hệ số', width: 130, align: 'right' as const },
+  { title: 'Mức đóng', width: 230, align: 'right' as const },
+  { title: 'Đã đóng', width: 240, align: 'right' as const },
+  { title: 'Còn thiếu', width: 184, align: 'right' as const },
+];
+
+function wrapCanvasText(
+  context: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  maxLines: number,
+): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let line = '';
+
+  for (const word of words) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (line && context.measureText(candidate).width > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line) lines.push(line);
+  if (lines.length > maxLines) {
+    lines.length = maxLines;
+    lines[maxLines - 1] = `${lines[maxLines - 1].replace(/[.…]+$/, '')}…`;
+  }
+  return lines;
+}
+
+function createFundImage(quarter: string, entries: QuarterFundEntry[]): HTMLCanvasElement {
+  const headerHeight = 176;
+  const tableHeaderHeight = 62;
+  const rowHeight = 88;
+  const footerHeight = 56;
+  const contentWidth = IMAGE_COLUMNS.reduce((total, column) => total + column.width, 0);
+  const canvas = document.createElement('canvas');
+  canvas.width = IMAGE_WIDTH;
+  canvas.height =
+    headerHeight + tableHeaderHeight + Math.max(entries.length, 1) * rowHeight + footerHeight;
+
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Trình duyệt không hỗ trợ tạo ảnh.');
+
+  context.fillStyle = '#f8fafc';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = '#0f1e0f';
+  context.fillRect(0, 0, canvas.width, headerHeight);
+  context.textBaseline = 'middle';
+  context.textAlign = 'left';
+  context.fillStyle = '#f8fafc';
+  context.font = '700 34px Arial, sans-serif';
+  context.fillText(`CHI TIẾT ĐÓNG QUỸ · ${quarter}`, IMAGE_MARGIN, 64);
+  context.font = '18px Arial, sans-serif';
+  context.fillStyle = '#dce8dc';
+  context.fillText(
+    `${entries.length} thành viên · Xuất ngày ${new Intl.DateTimeFormat('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      dateStyle: 'short',
+    }).format(new Date())}`,
+    IMAGE_MARGIN,
+    112,
+  );
+
+  let x = IMAGE_MARGIN;
+  const tableTop = headerHeight;
+  context.fillStyle = '#e9eef5';
+  context.fillRect(IMAGE_MARGIN, tableTop, contentWidth, tableHeaderHeight);
+  context.font = '700 17px Arial, sans-serif';
+  context.fillStyle = '#475569';
+  for (const column of IMAGE_COLUMNS) {
+    context.textAlign = column.align;
+    const textX =
+      column.align === 'left' ? x + 16 : x + column.width - 18;
+    context.fillText(column.title.toUpperCase(), textX, tableTop + tableHeaderHeight / 2);
+    x += column.width;
+  }
+
+  if (entries.length === 0) {
+    context.textAlign = 'center';
+    context.font = '18px Arial, sans-serif';
+    context.fillStyle = '#64748b';
+    context.fillText('Không có thành viên phù hợp.', IMAGE_WIDTH / 2, tableTop + tableHeaderHeight + 44);
+  }
+
+  entries.forEach((entry, index) => {
+    const rowTop = tableTop + tableHeaderHeight + index * rowHeight;
+    context.fillStyle = index % 2 === 0 ? '#ffffff' : '#f8fafc';
+    context.fillRect(IMAGE_MARGIN, rowTop, contentWidth, rowHeight);
+    context.fillStyle = '#e2e8f0';
+    context.fillRect(IMAGE_MARGIN, rowTop + rowHeight - 1, contentWidth, 1);
+
+    const noteLines = entry.note
+      ? wrapCanvasText(context, entry.note, IMAGE_COLUMNS[0].width - 32, 2)
+      : [];
+    context.textAlign = 'left';
+    context.textBaseline = 'middle';
+    context.font = '700 19px Arial, sans-serif';
+    context.fillStyle = '#0f172a';
+    context.fillText(entry.memberName, IMAGE_MARGIN + 16, rowTop + (noteLines.length ? 26 : 44));
+    if (noteLines.length) {
+      context.font = '14px Arial, sans-serif';
+      context.fillStyle = '#be123c';
+      noteLines.forEach((line, lineIndex) => {
+        context.fillText(line, IMAGE_MARGIN + 16, rowTop + 52 + lineIndex * 17, IMAGE_COLUMNS[0].width - 32);
+      });
+    }
+
+    const values = [
+      entry.weight > 0 ? String(entry.weight) : '—',
+      entry.expectedVnd > 0 ? formatVnd(entry.expectedVnd) : '—',
+      entry.paidVnd > 0 ? formatVnd(entry.paidVnd) : '0 ₫',
+      entry.debtVnd > 0 ? formatVnd(entry.debtVnd) : '—',
+    ];
+    let columnX = IMAGE_MARGIN + IMAGE_COLUMNS[0].width;
+    context.font = '18px Arial, sans-serif';
+    context.fillStyle = '#334155';
+    context.textAlign = 'right';
+    values.forEach((value, valueIndex) => {
+      const column = IMAGE_COLUMNS[valueIndex + 1];
+      context.fillText(
+        value,
+        columnX + column.width - 18,
+        rowTop + rowHeight / 2,
+        column.width - 30,
+      );
+      columnX += column.width;
+    });
+  });
+
+  context.textAlign = 'left';
+  context.font = '14px Arial, sans-serif';
+  context.fillStyle = '#64748b';
+  context.fillText('CLB Tennis 358 · Sổ quỹ theo quý', IMAGE_MARGIN, canvas.height - 28);
+  return canvas;
+}
+
 export function FundSection({
   quarters,
   selectedQuarter,
@@ -20,6 +164,10 @@ export function FundSection({
 }: FundSectionProps) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FundFilter>('ALL');
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportFeedback, setExportFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(
+    null,
+  );
 
   const summary = useMemo(
     () => quarters.find((q) => q.quarter === selectedQuarter) ?? quarters[quarters.length - 1],
@@ -46,6 +194,37 @@ export function FundSection({
       return true;
     });
   }, [activeEntries, search, filter]);
+
+  const handleExportImage = async () => {
+    if (!summary) return;
+    setIsExporting(true);
+    setExportFeedback(null);
+    try {
+      const canvas = createFundImage(summary.quarter, filteredEntries);
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((image) => {
+          if (image) resolve(image);
+          else reject(new Error('Không thể tạo ảnh PNG.'));
+        }, 'image/png');
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `chi-tiet-dong-quy-${summary.quarter.toLowerCase().replace(/\s+/g, '-')}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setExportFeedback({ type: 'ok', text: 'Đã tải ảnh danh sách đóng quỹ.' });
+    } catch (err) {
+      setExportFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Không thể xuất ảnh danh sách đóng quỹ.',
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   if (!summary) {
     return (
@@ -204,8 +383,28 @@ export function FundSection({
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() => void handleExportImage()}
+              disabled={isExporting}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f1e0f] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#1a351a] disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {isExporting ? 'Đang tạo ảnh…' : 'Xuất ảnh'}
+            </button>
           </div>
         </div>
+
+        {exportFeedback && (
+          <p
+            role={exportFeedback.type === 'err' ? 'alert' : 'status'}
+            className={`px-4 pt-3 text-xs font-medium ${
+              exportFeedback.type === 'err' ? 'text-rose-700' : 'text-emerald-700'
+            }`}
+          >
+            {exportFeedback.text}
+          </p>
+        )}
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
