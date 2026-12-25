@@ -30,6 +30,15 @@ const NAV_ITEMS: Array<{ key: TabKey; label: string; icon: typeof Home }> = [
   { key: 'attendance', label: 'Điểm danh', icon: CalendarCheck },
 ];
 
+function getVietnamDateKey(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>(() => {
     const hash = window.location.hash.slice(1);
@@ -44,6 +53,7 @@ export default function App() {
     attendanceLive: false,
   });
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [vietnamDate, setVietnamDate] = useState(getVietnamDateKey);
 
   const navigateToTab = useCallback((tab: TabKey) => {
     const nextHash = `#${tab}`;
@@ -113,7 +123,7 @@ export default function App() {
     }
   }, [quarters, latestQuarter, selectedQuarter, hasPickedQuarter]);
 
-  const upcomingSessions = useMemo(() => getUpcomingSessions(), []);
+  const upcomingSessions = useMemo(() => getUpcomingSessions(), [vietnamDate]);
 
   const refreshData = useCallback(async () => {
     setIsRefreshing(true);
@@ -130,6 +140,17 @@ export default function App() {
     void refreshData();
   }, [refreshData]);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const nextVietnamDate = getVietnamDateKey();
+      if (nextVietnamDate !== vietnamDate) {
+        setVietnamDate(nextVietnamDate);
+        void refreshData();
+      }
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [refreshData, vietnamDate]);
+
   const handleSubmitAttendance = useCallback(
     async (
       sessionDate: string,
@@ -139,14 +160,14 @@ export default function App() {
     ) => {
       const { record } = await submitAttendance(
         { sessionDate, sessionSlot, memberName, status },
-        [],
+        dataset.attendance,
       );
       setDataset((prev) => ({
         ...prev,
         attendance: upsertAttendanceList(prev.attendance, record),
       }));
     },
-    [],
+    [dataset.attendance],
   );
 
   const isLanding = activeTab === 'overview';

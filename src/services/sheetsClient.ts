@@ -1,5 +1,6 @@
 import { SEED_DATASET } from '../data/seedData';
 import { calcSessionWeight, deriveMembersFromFundEntries, parseVnd } from '../domain/finance';
+import { getUpcomingSessions } from '../domain/schedule';
 import type {
   AttendanceRecord,
   AttendanceStatus,
@@ -201,8 +202,43 @@ function loadLocalAttendance(): AttendanceRecord[] {
   try {
     const raw = localStorage.getItem(LOCAL_ATTENDANCE_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw) as AttendanceRecord[];
-    return Array.isArray(parsed) ? parsed : [];
+    const nextSession = getUpcomingSessions()[0];
+    if (!nextSession) {
+      localStorage.removeItem(LOCAL_ATTENDANCE_KEY);
+      return [];
+    }
+
+    const parsed: unknown = JSON.parse(raw);
+    const snapshot =
+      Array.isArray(parsed) || !parsed || typeof parsed !== 'object'
+        ? null
+        : (parsed as { sessionDate?: unknown; sessionSlot?: unknown; records?: unknown });
+    if (
+      snapshot &&
+      (snapshot.sessionDate !== nextSession.date || snapshot.sessionSlot !== nextSession.slot)
+    ) {
+      localStorage.removeItem(LOCAL_ATTENDANCE_KEY);
+      return [];
+    }
+
+    const records = Array.isArray(parsed) ? parsed : snapshot?.records;
+    if (!Array.isArray(records)) {
+      localStorage.removeItem(LOCAL_ATTENDANCE_KEY);
+      return [];
+    }
+
+    const currentSessionRecords = records.filter(
+      (record): record is AttendanceRecord =>
+        isAttendanceRecord(record) &&
+        record.sessionDate === nextSession.date &&
+        record.sessionSlot === nextSession.slot,
+    );
+    if (currentSessionRecords.length === 0) {
+      localStorage.removeItem(LOCAL_ATTENDANCE_KEY);
+      return [];
+    }
+    saveLocalAttendance(currentSessionRecords);
+    return currentSessionRecords;
   } catch {
     return [];
   }
@@ -210,10 +246,48 @@ function loadLocalAttendance(): AttendanceRecord[] {
 
 function saveLocalAttendance(records: AttendanceRecord[]): void {
   try {
-    localStorage.setItem(LOCAL_ATTENDANCE_KEY, JSON.stringify(records));
+    const nextSession = getUpcomingSessions()[0];
+    const currentSessionRecords = nextSession
+      ? records.filter(
+          (record) =>
+            record.sessionDate === nextSession.date && record.sessionSlot === nextSession.slot,
+        )
+      : [];
+    if (!nextSession || currentSessionRecords.length === 0) {
+      localStorage.removeItem(LOCAL_ATTENDANCE_KEY);
+      return;
+    }
+    localStorage.setItem(
+      LOCAL_ATTENDANCE_KEY,
+      JSON.stringify({
+        sessionDate: nextSession.date,
+        sessionSlot: nextSession.slot,
+        records: currentSessionRecords,
+      }),
+    );
   } catch {
     // Ignore storage quota errors in restricted WebViews
   }
+}
+
+function isAttendanceRecord(value: unknown): value is AttendanceRecord {
+  if (!value || typeof value !== 'object') return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.sessionDate === 'string' &&
+    (record.sessionSlot === 'T3' || record.sessionSlot === 'T5' || record.sessionSlot === 'CN') &&
+    typeof record.memberName === 'string' &&
+    (record.status === 'IN' || record.status === 'OUT') &&
+    typeof record.updatedAt === 'string'
+  );
+}
+
+function mergeLocalAttendance(
+  records: AttendanceRecord[],
+  attendanceLive: boolean,
+): AttendanceRecord[] {
+  if (attendanceLive) return records;
+  return loadLocalAttendance().reduce(upsertAttendanceList, records);
 }
 
 export function upsertAttendanceList(
@@ -242,7 +316,7 @@ export async function loadClubData(): Promise<{
     return {
       dataset: {
         ...SEED_DATASET,
-        attendance: loadLocalAttendance(),
+        attendance: mergeLocalAttendance(SEED_DATASET.attendance, false),
       },
       source: {
         mode: 'local',
@@ -281,7 +355,10 @@ export async function loadClubData(): Promise<{
     }
 
     return {
-      dataset,
+      dataset: {
+        ...dataset,
+        attendance: mergeLocalAttendance(dataset.attendance, Boolean(appsScriptUrl)),
+      },
       source: {
         mode: 'live',
         lastSyncedAt: syncedAt,
@@ -305,7 +382,13 @@ export async function loadClubData(): Promise<{
           Array.isArray(cached.dataset.attendance)
         ) {
           return {
-            dataset: cached.dataset,
+            dataset: {
+              ...cached.dataset,
+              attendance: mergeLocalAttendance(
+                cached.dataset.attendance,
+                Boolean(appsScriptUrl),
+              ),
+            },
             source: {
               mode: 'cached',
               lastSyncedAt: typeof cached.syncedAt === 'string' ? cached.syncedAt : null,
@@ -323,7 +406,7 @@ export async function loadClubData(): Promise<{
     return {
       dataset: {
         ...SEED_DATASET,
-        attendance: loadLocalAttendance(),
+        attendance: mergeLocalAttendance(SEED_DATASET.attendance, false),
       },
       source: {
         mode: 'local',
@@ -394,8 +477,6 @@ export async function submitAttendance(
     throw new Error(payload?.error || 'Google Apps Script từ chối lưu điểm danh.');
   }
 
-  const baseList = currentList.length > 0 ? currentList : loadLocalAttendance();
-  const nextList = upsertAttendanceList(baseList, fullRecord);
-  saveLocalAttendance(nextList);
+  const nextList = upsertAttendanceList(currentList, fullRecord);
   return { record: fullRecord, updated: nextList, syncedToCloud: true };
 }
