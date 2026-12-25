@@ -11,13 +11,19 @@ describe('FundSection image export', () => {
   });
 
   it('downloads the currently displayed fund list as a PNG', async () => {
+    const fillText = vi.fn();
     const context = {
       fillRect: vi.fn(),
-      fillText: vi.fn(),
+      fillText,
       measureText: vi.fn((text: string) => ({ width: text.length * 8 })),
     } as unknown as CanvasRenderingContext2D;
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context);
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => {
+    let imageWidth = 0;
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
+      this: HTMLCanvasElement,
+      callback,
+    ) {
+      imageWidth = this.width;
       callback(new Blob(['png'], { type: 'image/png' }));
     });
 
@@ -49,11 +55,13 @@ describe('FundSection image export', () => {
 
     await waitFor(() => expect(clickSpy).toHaveBeenCalledOnce());
     expect(downloadedFile).toBe('chi-tiet-dong-quy-2026-q4.png');
+    expect(imageWidth).toBe(720);
     expect(createObjectUrl).toHaveBeenCalledWith(expect.objectContaining({ type: 'image/png' }));
-    expect(context.fillText).toHaveBeenCalledWith(
-      expect.stringContaining('CHI TIẾT ĐÓNG QUỸ'),
-      expect.any(Number),
-      expect.any(Number),
-    );
+    const exportedText = fillText.mock.calls.map(([text]) => String(text));
+    expect(exportedText).toContain('CHI TIẾT ĐÓNG QUỸ · 2026 Q4');
+    expect(exportedText).toContain('Hệ số');
+    expect(exportedText).toContain('Mức đóng');
+    expect(exportedText).toContain('Còn thiếu');
+    expect(exportedText).not.toContain('Đã đóng');
   });
 });

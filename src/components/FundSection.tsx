@@ -12,57 +12,23 @@ interface FundSectionProps {
 
 type FundFilter = 'ALL' | 'PAID' | 'DEBT';
 
-const IMAGE_WIDTH = 1400;
-const IMAGE_MARGIN = 48;
-const IMAGE_COLUMNS = [
-  { title: 'Thành viên', width: 520, align: 'left' as const },
-  { title: 'Hệ số', width: 130, align: 'right' as const },
-  { title: 'Mức đóng', width: 230, align: 'right' as const },
-  { title: 'Đã đóng', width: 240, align: 'right' as const },
-  { title: 'Còn thiếu', width: 184, align: 'right' as const },
-];
-
-function wrapCanvasText(
-  context: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-  maxLines: number,
-): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let line = '';
-
-  for (const word of words) {
-    const candidate = line ? `${line} ${word}` : word;
-    if (line && context.measureText(candidate).width > maxWidth) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = candidate;
-    }
-  }
-  if (line) lines.push(line);
-  if (lines.length > maxLines) {
-    lines.length = maxLines;
-    lines[maxLines - 1] = `${lines[maxLines - 1].replace(/[.…]+$/, '')}…`;
-  }
-  return lines;
-}
+const IMAGE_WIDTH = 720;
+const IMAGE_MARGIN = 20;
+const IMAGE_CONTENT_WIDTH = IMAGE_WIDTH - IMAGE_MARGIN * 2;
 
 function createFundImage(quarter: string, entries: QuarterFundEntry[]): HTMLCanvasElement {
-  const headerHeight = 176;
-  const tableHeaderHeight = 62;
-  const rowHeight = 88;
-  const footerHeight = 56;
-  const contentWidth = IMAGE_COLUMNS.reduce((total, column) => total + column.width, 0);
   const canvas = document.createElement('canvas');
+  const rowHeight = 88;
+  const headerHeight = 84;
+  const footerHeight = 34;
   canvas.width = IMAGE_WIDTH;
   canvas.height =
-    headerHeight + tableHeaderHeight + Math.max(entries.length, 1) * rowHeight + footerHeight;
+    headerHeight +
+    Math.max(entries.length, 1) * rowHeight +
+    footerHeight;
 
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Trình duyệt không hỗ trợ tạo ảnh.');
-
   context.fillStyle = '#f8fafc';
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = '#0f1e0f';
@@ -70,9 +36,9 @@ function createFundImage(quarter: string, entries: QuarterFundEntry[]): HTMLCanv
   context.textBaseline = 'middle';
   context.textAlign = 'left';
   context.fillStyle = '#f8fafc';
-  context.font = '700 34px Arial, sans-serif';
-  context.fillText(`CHI TIẾT ĐÓNG QUỸ · ${quarter}`, IMAGE_MARGIN, 64);
-  context.font = '18px Arial, sans-serif';
+  context.font = '700 24px Arial, sans-serif';
+  context.fillText(`CHI TIẾT ĐÓNG QUỸ · ${quarter}`, IMAGE_MARGIN, 30);
+  context.font = '14px Arial, sans-serif';
   context.fillStyle = '#dce8dc';
   context.fillText(
     `${entries.length} thành viên · Xuất ngày ${new Intl.DateTimeFormat('vi-VN', {
@@ -80,79 +46,55 @@ function createFundImage(quarter: string, entries: QuarterFundEntry[]): HTMLCanv
       dateStyle: 'short',
     }).format(new Date())}`,
     IMAGE_MARGIN,
-    112,
+    59,
   );
-
-  let x = IMAGE_MARGIN;
-  const tableTop = headerHeight;
-  context.fillStyle = '#e9eef5';
-  context.fillRect(IMAGE_MARGIN, tableTop, contentWidth, tableHeaderHeight);
-  context.font = '700 17px Arial, sans-serif';
-  context.fillStyle = '#475569';
-  for (const column of IMAGE_COLUMNS) {
-    context.textAlign = column.align;
-    const textX =
-      column.align === 'left' ? x + 16 : x + column.width - 18;
-    context.fillText(column.title.toUpperCase(), textX, tableTop + tableHeaderHeight / 2);
-    x += column.width;
-  }
 
   if (entries.length === 0) {
     context.textAlign = 'center';
-    context.font = '18px Arial, sans-serif';
+    context.font = '14px Arial, sans-serif';
     context.fillStyle = '#64748b';
-    context.fillText('Không có thành viên phù hợp.', IMAGE_WIDTH / 2, tableTop + tableHeaderHeight + 44);
+    context.fillText('Không có thành viên phù hợp.', IMAGE_WIDTH / 2, headerHeight + 44);
   }
 
+  const metricGap = 12;
+  const metricWidth = (IMAGE_CONTENT_WIDTH - metricGap * 2) / 3;
+  let rowTop = headerHeight;
   entries.forEach((entry, index) => {
-    const rowTop = tableTop + tableHeaderHeight + index * rowHeight;
-    context.fillStyle = index % 2 === 0 ? '#ffffff' : '#f8fafc';
-    context.fillRect(IMAGE_MARGIN, rowTop, contentWidth, rowHeight);
+    context.fillStyle = index % 2 === 0 ? '#ffffff' : '#f1f5f9';
+    context.fillRect(IMAGE_MARGIN, rowTop, IMAGE_CONTENT_WIDTH, rowHeight);
     context.fillStyle = '#e2e8f0';
-    context.fillRect(IMAGE_MARGIN, rowTop + rowHeight - 1, contentWidth, 1);
-
-    const noteLines = entry.note
-      ? wrapCanvasText(context, entry.note, IMAGE_COLUMNS[0].width - 32, 2)
-      : [];
+    context.fillRect(IMAGE_MARGIN, rowTop + rowHeight - 1, IMAGE_CONTENT_WIDTH, 1);
     context.textAlign = 'left';
     context.textBaseline = 'middle';
-    context.font = '700 19px Arial, sans-serif';
+    context.font = '700 18px Arial, sans-serif';
     context.fillStyle = '#0f172a';
-    context.fillText(entry.memberName, IMAGE_MARGIN + 16, rowTop + (noteLines.length ? 26 : 44));
-    if (noteLines.length) {
-      context.font = '14px Arial, sans-serif';
-      context.fillStyle = '#be123c';
-      noteLines.forEach((line, lineIndex) => {
-        context.fillText(line, IMAGE_MARGIN + 16, rowTop + 52 + lineIndex * 17, IMAGE_COLUMNS[0].width - 32);
-      });
-    }
+    context.fillText(entry.memberName, IMAGE_MARGIN + 12, rowTop + 20, IMAGE_CONTENT_WIDTH - 24);
 
     const values = [
       entry.weight > 0 ? String(entry.weight) : '—',
       entry.expectedVnd > 0 ? formatVnd(entry.expectedVnd) : '—',
-      entry.paidVnd > 0 ? formatVnd(entry.paidVnd) : '0 ₫',
       entry.debtVnd > 0 ? formatVnd(entry.debtVnd) : '—',
     ];
-    let columnX = IMAGE_MARGIN + IMAGE_COLUMNS[0].width;
-    context.font = '18px Arial, sans-serif';
-    context.fillStyle = '#334155';
-    context.textAlign = 'right';
-    values.forEach((value, valueIndex) => {
-      const column = IMAGE_COLUMNS[valueIndex + 1];
-      context.fillText(
-        value,
-        columnX + column.width - 18,
-        rowTop + rowHeight / 2,
-        column.width - 30,
-      );
-      columnX += column.width;
-    });
+    const labels = ['Hệ số', 'Mức đóng', 'Còn thiếu'];
+    const drawMetric = (label: string, value: string, column: number) => {
+      const x = IMAGE_MARGIN + 12 + column * (metricWidth + metricGap);
+      context.textAlign = 'left';
+      context.font = '12px Arial, sans-serif';
+      context.fillStyle = '#64748b';
+      context.fillText(label, x, rowTop + 46);
+      context.textAlign = 'left';
+      context.font = '700 14px Arial, sans-serif';
+      context.fillStyle = '#334155';
+      context.fillText(value, x, rowTop + 66, metricWidth);
+    };
+    labels.forEach((label, metricIndex) => drawMetric(label, values[metricIndex], metricIndex));
+    rowTop += rowHeight;
   });
 
   context.textAlign = 'left';
-  context.font = '14px Arial, sans-serif';
+  context.font = '12px Arial, sans-serif';
   context.fillStyle = '#64748b';
-  context.fillText('CLB Tennis 358 · Sổ quỹ theo quý', IMAGE_MARGIN, canvas.height - 28);
+  context.fillText('CLB Tennis 358 · Sổ quỹ theo quý', IMAGE_MARGIN, canvas.height - 17);
   return canvas;
 }
 
